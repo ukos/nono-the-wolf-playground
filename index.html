@@ -43,7 +43,7 @@
   <div id="title">
     <img class="logo" src="assets/the-wolf-logo.jpg" alt="THE WOLF — Run, Haru, Run">
     <button class="startbtn" id="startBtn">はじめる</button>
-    <p class="hint">タップすると音楽が流れます。<br>BGM：サン＝サーンス「死の舞踏」</p>
+    <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
   </div>
   <div id="game">
     <canvas id="cv" width="420" height="300"></canvas>
@@ -51,7 +51,7 @@
     <button class="backbtn" id="backBtn">タイトルへもどる</button>
   </div>
 </div>
-<div class="ver">v0.1</div>
+<div class="ver">v0.2</div>
 <script>
 "use strict";
 /* ============ BGM: Saint-Saens "Danse Macabre" (public domain) ============
@@ -124,38 +124,55 @@ function scheduler(){
     nextBar = (nextBar+1) % BARS.length;
   }
 }
-function startBGM(){
-  if(AC){ if(AC.state==="suspended") AC.resume(); return; }
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  if(!Ctx) return;
-  AC = new Ctx();
-  if(AC.state==="suspended") AC.resume();
-  master = AC.createGain(); master.gain.value = bgmOn ? 0.9 : 0.0;
-  master.connect(AC.destination);
-  nextBar=0; nextTime=AC.currentTime+0.06;
-  schedTimer=setInterval(scheduler, 110);
-  scheduler();
+/* Audio unlock + title gate (unified spec, user decision 2026-12-05):
+   - The AudioContext is created ONLY inside click/touchend handlers,
+     and resume() runs in the same call stack (condition: state!=="running").
+     Nothing is created at load time.
+   - pointerdown / keydown never create; they only retry resume().
+   - On the title screen, the FIRST tap anywhere (even on the start
+     button) only starts the music - the game does not start and the
+     screen does not change. The game starts on the SECOND tap of the
+     start button. When BGM is off, the button works from the first tap. */
+let audioReady=false;
+function unlockAudio(){
+  if(!AC){
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if(!Ctx){ audioReady=true; return; }
+    AC = new Ctx();
+    master = AC.createGain(); master.gain.value = bgmOn ? 0.9 : 0.0;
+    master.connect(AC.destination);
+    nextBar=0; nextTime=AC.currentTime+0.06;
+    schedTimer=setInterval(scheduler, 110);
+    scheduler();
+  }
+  if(AC.state!=="running") AC.resume();
+  audioReady=true;
 }
-// Audio unlock: pointerdown + touchend + click + keydown.
-// The first gesture creates the context; later gestures keep retrying
-// resume() so iOS Safari cannot leave it silently suspended.
-// Gestures only unlock the music - they never leave the title screen.
-function firstGesture(){
-  startBGM();
+function resumeRetry(){
+  if(AC && AC.state!=="running") AC.resume();
+}
+const startBtnEl=document.getElementById("startBtn"), bgmBtnEl=document.getElementById("bgmBtn");
+function docGesture(e){
+  // The start and BGM buttons own their taps; other taps just unlock.
+  if(e.target===startBtnEl || e.target===bgmBtnEl) return;
+  if(e.type==="click" || e.type==="touchend"){ if(bgmOn) unlockAudio(); }
+  else resumeRetry();
 }
 for(const ev of ["pointerdown","touchend","click","keydown"]){
-  document.addEventListener(ev, firstGesture, {capture:true});
+  document.addEventListener(ev, docGesture, {capture:true});
 }
-document.getElementById("bgmBtn").addEventListener("click", (e)=>{
+bgmBtnEl.addEventListener("click", (e)=>{
   e.stopPropagation();
   bgmOn=!bgmOn;
   if(master) master.gain.value = bgmOn ? 0.9 : 0.0;
-  document.getElementById("bgmBtn").textContent = bgmOn ? "♪" : "―";
+  if(bgmOn) resumeRetry();
+  bgmBtnEl.textContent = bgmOn ? "♪" : "―";
 });
 /* ============ Screens ============ */
 const titleEl=document.getElementById("title"), gameEl=document.getElementById("game");
-document.getElementById("startBtn").addEventListener("click", ()=>{
-  firstGesture();
+startBtnEl.addEventListener("click", ()=>{
+  if(bgmOn && !audioReady){ unlockAudio(); return; } // 1st tap: music only
+  resumeRetry();
   titleEl.classList.add("hide"); gameEl.classList.add("show");
   drawScene();
 });
