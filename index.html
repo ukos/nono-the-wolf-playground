@@ -17,29 +17,32 @@
   .wrap{width:100dvw;height:100dvh;background:var(--bg);
     padding:calc(10px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom));
     display:flex;flex-direction:column;align-items:center;justify-content:center}
-  #rotate{display:none}
+  /* Title layout + rotate notice: shared spec with KINESIA / WILD VOICES */
+  #rotate{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;
+    justify-content:center;gap:14px;background:#000;text-align:center;padding:24px}
+  #rotate .ric{font-size:52px;color:#ffd94d;animation:rotpulse 1.8s ease-in-out infinite}
+  @keyframes rotpulse{0%,100%{transform:rotate(0deg)} 50%{transform:rotate(90deg)}}
+  #rotate .rt{font-size:19px;letter-spacing:3px;color:#e8e6df}
+  #rotate .rs{font-size:12.5px;color:#8b96b5;letter-spacing:1px;line-height:1.8}
   @media (orientation: portrait){
-    #rotate{display:flex;position:fixed;inset:0;z-index:50;background:#000;
-      flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:0 24px}
+    #rotate{display:flex}
     .wrap{visibility:hidden}
   }
-  .rotate-icon{font-size:44px;color:var(--gold);line-height:1}
-  .rotate-main{font-size:19px;color:#f2f2f2;letter-spacing:.04em}
-  .rotate-sub{font-size:13px;color:#8fa0c8;line-height:1.9}
-  #title{display:flex;flex-direction:row;align-items:center;width:100%;height:100%}
-  .col-logo{flex:0 0 50%;display:flex;align-items:center;justify-content:center;height:100%}
-  .logo{display:block;height:min(94dvh,47vw);width:auto;max-width:47vw;border-radius:14px;
-    border:2px solid #3a4a75;box-shadow:0 0 28px rgba(120,150,220,.25)}
-  .col-ui{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-width:0}
-  .startbtn{width:min(320px,38vw);padding:15px 0;font-size:17px;font-weight:700;
+  #title{position:fixed;inset:0;background:#000;display:flex;flex-direction:row;align-items:stretch;z-index:5;
+    padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom))}
+  .col-logo{flex:0 0 50%;display:flex;align-items:center;justify-content:center}
+  .logo{display:block;height:min(94dvh,47vw);width:auto;max-width:94%;border-radius:18px;
+    border:1px solid #fff}
+  .col-ui{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:10px;min-width:0}
+  .startbtn{flex:none;width:min(80%,320px);padding:14px 0;font-size:19px;font-weight:700;
     letter-spacing:.14em;color:#0a0f1e;background:var(--gold);border:0;border-radius:12px;cursor:pointer}
   .startbtn:active{filter:brightness(1.1)}
-  .contbtn{width:min(320px,38vw);padding:14px 0;font-size:16px;font-weight:700;
+  .contbtn{flex:none;width:min(80%,320px);padding:14px 0;font-size:19px;font-weight:700;
     letter-spacing:.14em;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer}
   .contbtn:disabled{opacity:.38;cursor:default}
-  .hint{margin:2px 0 0;font-size:12.5px;color:var(--sub);text-align:center;line-height:1.8}
-  .ver2{font-size:11px;color:#5c6a86}
-  .bgmbtn{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:5;
+  .hint{margin:2px 0 0;font-size:12px;color:var(--sub);text-align:center;line-height:1.8}
+  .ver2{font-size:12px;color:#5c6580}
+  .bgmbtn{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:6;
     width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel);
     color:var(--ink);font-size:18px;cursor:pointer}
   .ver{position:fixed;left:0;right:0;bottom:calc(6px + env(safe-area-inset-bottom));
@@ -56,9 +59,9 @@
 <body>
 <button class="bgmbtn" id="bgmBtn" aria-label="BGM on/off">♪</button>
 <div id="rotate">
-  <div class="rotate-icon">⟳</div>
-  <div class="rotate-main">横向きでプレイしてください</div>
-  <div class="rotate-sub">このゲームは横画面専用です。<br>端末を横向きにすると始まります。</div>
+  <div class="ric">⟳</div>
+  <div class="rt">横向きでプレイしてください</div>
+  <div class="rs">このゲームは横画面専用です。<br>端末を横向きにすると始まります。</div>
 </div>
 <div class="wrap">
   <div id="title">
@@ -69,7 +72,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.3.1</div>
+      <div class="ver2">v0.3.2</div>
     </div>
   </div>
   <div id="game">
