@@ -129,20 +129,23 @@ function startBGM(){
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if(!Ctx) return;
   AC = new Ctx();
+  if(AC.state==="suspended") AC.resume();
   master = AC.createGain(); master.gain.value = bgmOn ? 0.9 : 0.0;
   master.connect(AC.destination);
   nextBar=0; nextTime=AC.currentTime+0.06;
   schedTimer=setInterval(scheduler, 110);
   scheduler();
 }
-// First tap / key anywhere starts the music - while still on the title screen.
-let bgmStarted=false;
+// Audio unlock: pointerdown + touchend + click + keydown.
+// The first gesture creates the context; later gestures keep retrying
+// resume() so iOS Safari cannot leave it silently suspended.
+// Gestures only unlock the music - they never leave the title screen.
 function firstGesture(){
-  if(bgmStarted) return; bgmStarted=true;
   startBGM();
 }
-document.addEventListener("pointerdown", firstGesture, {capture:true});
-document.addEventListener("keydown", firstGesture);
+for(const ev of ["pointerdown","touchend","click","keydown"]){
+  document.addEventListener(ev, firstGesture, {capture:true});
+}
 document.getElementById("bgmBtn").addEventListener("click", (e)=>{
   e.stopPropagation();
   bgmOn=!bgmOn;
