@@ -14,15 +14,28 @@
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:#04060c}
   body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:var(--ink)}
-  .wrap{max-width:480px;margin:0 auto;min-height:100dvh;background:var(--bg);
-    padding:calc(18px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
-    display:flex;flex-direction:column;align-items:center}
-  .logo{display:block;width:min(100%,380px);height:auto;border-radius:14px;
+  .wrap{width:100dvw;height:100dvh;background:var(--bg);
+    padding:calc(10px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;align-items:center;justify-content:center}
+  #rotate{display:none}
+  @media (orientation: portrait){
+    #rotate{display:flex;position:fixed;inset:0;z-index:50;background:var(--bg);
+      align-items:center;justify-content:center;font-size:16px;letter-spacing:.12em;color:var(--ink)}
+    .wrap{visibility:hidden}
+  }
+  #title{display:flex;flex-direction:row;align-items:center;gap:4vw;width:100%;height:100%}
+  .col-logo{flex:0 0 auto;display:flex;align-items:center;justify-content:center;height:100%}
+  .logo{display:block;height:min(94dvh,94vw);width:auto;max-width:52vw;border-radius:14px;
     border:2px solid #3a4a75;box-shadow:0 0 28px rgba(120,150,220,.25)}
-  .startbtn{margin-top:26px;width:100%;max-width:340px;padding:15px 0;font-size:17px;font-weight:700;
+  .col-ui{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-width:0}
+  .startbtn{width:min(320px,38vw);padding:15px 0;font-size:17px;font-weight:700;
     letter-spacing:.14em;color:#0a0f1e;background:var(--gold);border:0;border-radius:12px;cursor:pointer}
   .startbtn:active{filter:brightness(1.1)}
-  .hint{margin-top:14px;font-size:12.5px;color:var(--sub);text-align:center;line-height:1.8}
+  .contbtn{width:min(320px,38vw);padding:14px 0;font-size:16px;font-weight:700;
+    letter-spacing:.14em;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+  .contbtn:disabled{opacity:.38;cursor:default}
+  .hint{margin:2px 0 0;font-size:12.5px;color:var(--sub);text-align:center;line-height:1.8}
+  .ver2{font-size:11px;color:#5c6a86}
   .bgmbtn{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:5;
     width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel);
     color:var(--ink);font-size:18px;cursor:pointer}
@@ -31,7 +44,7 @@
   #game{display:none;width:100%;flex-direction:column;align-items:center}
   #game.show{display:flex}
   #title.hide{display:none}
-  canvas{width:100%;max-width:420px;height:auto;border-radius:12px;border:2px solid #2a3658;background:#0a1122}
+  canvas{width:auto;max-width:92vw;max-height:52dvh;height:auto;border-radius:12px;border:2px solid #2a3658;background:#0a1122}
   .msg{margin-top:16px;font-size:14px;line-height:1.9;color:var(--ink);text-align:center}
   .backbtn{margin-top:18px;width:100%;max-width:340px;padding:13px 0;font-size:15px;font-weight:700;
     color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer}
@@ -39,11 +52,18 @@
 </head>
 <body>
 <button class="bgmbtn" id="bgmBtn" aria-label="BGM on/off">♪</button>
+<div id="rotate"><p>横向きにしてください</p></div>
 <div class="wrap">
   <div id="title">
-    <img class="logo" src="assets/the-wolf-logo.jpg" alt="THE WOLF — Run, Haru, Run">
-    <button class="startbtn" id="startBtn">はじめる</button>
-    <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
+    <div class="col-logo">
+      <img class="logo" src="assets/the-wolf-logo.jpg" alt="THE WOLF — Run, Haru, Run">
+    </div>
+    <div class="col-ui">
+      <button class="startbtn" id="startBtn">はじめる</button>
+      <button class="contbtn" id="contBtn" disabled>つづける</button>
+      <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
+      <div class="ver2">v0.3</div>
+    </div>
   </div>
   <div id="game">
     <canvas id="cv" width="420" height="300"></canvas>
@@ -51,7 +71,6 @@
     <button class="backbtn" id="backBtn">タイトルへもどる</button>
   </div>
 </div>
-<div class="ver">v0.2</div>
 <script>
 "use strict";
 /* ============ BGM: Saint-Saens "Danse Macabre" (public domain) ============
@@ -151,10 +170,10 @@ function unlockAudio(){
 function resumeRetry(){
   if(AC && AC.state!=="running") AC.resume();
 }
-const startBtnEl=document.getElementById("startBtn"), bgmBtnEl=document.getElementById("bgmBtn");
+const startBtnEl=document.getElementById("startBtn"), bgmBtnEl=document.getElementById("bgmBtn"), contBtnEl=document.getElementById("contBtn");
 function docGesture(e){
-  // The start and BGM buttons own their taps; other taps just unlock.
-  if(e.target===startBtnEl || e.target===bgmBtnEl) return;
+  // The start, continue and BGM buttons own their taps; other taps just unlock.
+  if(e.target===startBtnEl || e.target===bgmBtnEl || e.target===contBtnEl) return;
   if(e.type==="click" || e.type==="touchend"){ if(bgmOn) unlockAudio(); }
   else resumeRetry();
 }
@@ -170,11 +189,20 @@ bgmBtnEl.addEventListener("click", (e)=>{
 });
 /* ============ Screens ============ */
 const titleEl=document.getElementById("title"), gameEl=document.getElementById("game");
+function startGame(){
+  titleEl.classList.add("hide"); gameEl.classList.add("show");
+  drawScene();
+}
 startBtnEl.addEventListener("click", ()=>{
   if(bgmOn && !audioReady){ unlockAudio(); return; } // 1st tap: music only
   resumeRetry();
-  titleEl.classList.add("hide"); gameEl.classList.add("show");
-  drawScene();
+  startGame();
+});
+contBtnEl.addEventListener("click", ()=>{
+  if(contBtnEl.disabled) return;
+  if(bgmOn && !audioReady){ unlockAudio(); return; } // 1st tap: music only
+  resumeRetry();
+  startGame();
 });
 document.getElementById("backBtn").addEventListener("click", ()=>{
   gameEl.classList.remove("show"); titleEl.classList.remove("hide");
