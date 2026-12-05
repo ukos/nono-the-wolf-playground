@@ -47,13 +47,44 @@
     color:var(--ink);font-size:18px;cursor:pointer}
   .ver{position:fixed;left:0;right:0;bottom:calc(6px + env(safe-area-inset-bottom));
     text-align:center;font-size:11px;color:#5c6a86;pointer-events:none}
-  #game{display:none;width:100%;flex-direction:column;align-items:center}
+  #game{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000;z-index:4;
+    touch-action:none;-webkit-user-select:none;user-select:none}
   #game.show{display:flex}
   #title.hide{display:none}
-  canvas{width:auto;max-width:92vw;max-height:52dvh;height:auto;border-radius:12px;border:2px solid #2a3658;background:#0a1122}
-  .msg{margin-top:16px;font-size:14px;line-height:1.9;color:var(--ink);text-align:center}
-  .backbtn{margin-top:18px;width:100%;max-width:340px;padding:13px 0;font-size:15px;font-weight:700;
-    color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+  #cv{display:block;background:#05070f;image-rendering:pixelated}
+  /* touch controls: same size, fixed places (KINESIA layout) */
+  #touch{position:fixed;inset:0;pointer-events:none;z-index:6}
+  .tbtn{position:absolute;pointer-events:auto;width:62px;height:62px;border-radius:50%;
+    background:rgba(16,24,52,.5);border:1.5px solid rgba(216,180,90,.8);color:#e9e4d4;font-size:13px;
+    display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;touch-action:none}
+  .tbtn.on{background:rgba(70,90,160,.7)}
+  #tb-left{left:14px;bottom:22px} #tb-right{left:92px;bottom:22px} #tb-down{left:53px;bottom:100px}
+  #tb-jump{right:14px;bottom:22px} #tb-act{right:92px;bottom:22px;font-size:12px} #tb-attack{right:170px;bottom:22px}
+  #tb-breath{right:14px;bottom:100px} #tb-morph{right:92px;bottom:100px}
+  #tb-scent{right:14px;bottom:178px} #tb-howl{right:92px;bottom:178px;font-size:12px}
+  .hidden{display:none !important}
+  .topbtn{position:fixed;top:calc(10px + env(safe-area-inset-top));z-index:7;width:76px;padding:9px 0;text-align:center;
+    background:rgba(16,24,52,.75);color:var(--ink);border:1px solid var(--gold);border-radius:8px;font-size:13px;cursor:pointer;white-space:nowrap}
+  #mapBtn{right:64px} #menuBtn{right:148px}
+  /* dialog: pauses the game */
+  #dlg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:9;
+    width:min(640px,86vw);background:rgba(8,12,28,.94);border:1px solid var(--gold);border-radius:12px;padding:14px 18px;display:none}
+  #dlg.show{display:block}
+  #dlgText{font-size:16px;line-height:1.75;color:var(--ink);min-height:28px}
+  #dlgText[data-more="1"]::after{content:" ▼";color:var(--gold);font-size:12px}
+  #dlgChoices{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .choice{width:100%;text-align:left;font-size:15px;padding:11px 14px;background:rgba(20,30,66,.92);color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden}
+  .choice:active{background:#2a3c7d}
+  /* ending */
+  #ending{position:fixed;inset:0;z-index:12;background:#04060c;display:none;flex-direction:column;align-items:center;justify-content:center;
+    gap:10px;padding:20px;text-align:center}
+  #ending.show{display:flex}
+  #endTitle{font-size:24px;letter-spacing:.2em;color:#f0e2b0}
+  #endLines p{margin:4px 0;font-size:15px;line-height:1.8;color:var(--ink)}
+  #endStats{font-size:12.5px;color:var(--sub);line-height:1.8}
+  .endnote{margin-top:6px;color:#5c6580}
+  #endBack{margin-top:8px;width:min(80%,320px);padding:12px 0;font-size:16px;font-weight:700;color:#0a0f1e;background:var(--gold);border:0;border-radius:12px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -72,15 +103,18 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.3.2</div>
+      <div class="ver2">v0.4.0</div>
     </div>
   </div>
   <div id="game">
-    <canvas id="cv" width="420" height="300"></canvas>
-    <p class="msg">満月の夜、丘の向こうに村の灯り。<br>ハルの旅は、ここから始まります。<br>（試作版は制作中です）</p>
-    <button class="backbtn" id="backBtn">タイトルへもどる</button>
+    <canvas id="cv" width="960" height="540"></canvas>
   </div>
 </div>
+<div id="touch"></div>
+<button id="mapBtn" class="topbtn hidden">地図</button>
+<button id="menuBtn" class="topbtn hidden">メニュー</button>
+<div id="dlg"><div id="dlgText"></div><div id="dlgChoices"></div></div>
+<div id="ending"><div id="endTitle"></div><div id="endLines"></div><div id="endStats"></div><button id="endBack">タイトルへ</button></div>
 <script>
 "use strict";
 /* ============ BGM: Saint-Saens "Danse Macabre" (public domain) ============
@@ -109,6 +143,9 @@ const BARS = [
   { mel:[[67,3]],                   chord:[43,55,58,62] }, // Gm (loop)
 ];
 const BEAT = 60/140; // quarter = 140 (Mouvt modere de valse)
+// Scene modes (in-game development of the same theme). Tempo per mode; the mode is latched per bar.
+const MODE_TEMPO = { title:140, night:140, chase:172, rest:100 };
+let bgmMode = "title", barMode = "title";
 let AC=null, master=null, bgmOn=true, schedTimer=null, nextBar=0, nextTime=0;
 function mf(m){ return 440*Math.pow(2,(m-69)/12); }
 function fmNote(t, midi, dur, vol, modRatio, modIndex, type){
@@ -125,31 +162,36 @@ function fmNote(t, midi, dur, vol, modRatio, modIndex, type){
   mod.start(t); car.start(t); mod.stop(t+dur+0.05); car.stop(t+dur+0.05);
 }
 function playBar(idx, t){
+  const mode = barMode, BEAT = 60/MODE_TEMPO[mode];
   const bar=BARS[idx], ch=bar.chord, barDur=BEAT*3;
   // bass (beat 1)
-  fmNote(t, ch[0], barDur*0.9, 0.20, 1.0, 0.6);
+  fmNote(t, ch[0], mode==="title" ? barDur*0.9 : barDur*1.02, 0.20, 1.0, 0.6);   // in-game the bass holds through the bar
   // pad harmony (root+third+fifth sustained, whole bar) - voices 2-3
   fmNote(t, ch[1]+12, barDur, 0.045, 2.0, 0.8);
   fmNote(t, ch[2]+12, barDur, 0.04, 2.0, 0.8);
   // waltz rhythm stabs (beats 2 and 3): chord in thirds - voices 3-4
-  for(const off of [1,2]){
+  if(mode==="rest"){
+    fmNote(t, ch[3], barDur, 0.035, 2.0, 0.6);           // rest: the stabs become a soft held chord
+  } else for(const off of [1,2]){
     fmNote(t+off*BEAT, ch[2], BEAT*0.5, 0.07, 2.0, 1.2);
     fmNote(t+off*BEAT, ch[3], BEAT*0.5, 0.06, 2.0, 1.2);
+    if(mode==="chase") fmNote(t+off*BEAT, ch[0]+12, BEAT*0.4, 0.10, 1.0, 1.4);   // chase: driving bass on 2 and 3
   }
   // melody (with a third below as harmony shadow on long notes) - voices 1(+2)
   let ct=t;
   for(const [midi, beats] of bar.mel){
     const d=beats*BEAT;
     fmNote(ct, midi, d*0.95, 0.16, 3.0, 0.9, "triangle");
-    if(beats>=2) fmNote(ct, midi+(bar.sh||-3), d*0.95, 0.06, 3.0, 0.7, "triangle"); // harmony a third below the melody
+    if(beats>=2 || mode!=="title") fmNote(ct, midi+(bar.sh||-3), d*0.95, 0.06, 3.0, 0.7, "triangle"); // harmony a third below the melody (every note in-game)
     ct+=d;
   }
 }
 function scheduler(){
   if(!AC) return;
   while(nextTime < AC.currentTime + 0.35){
+    if(nextBar===0 || bgmMode==="chase" || barMode==="chase") barMode = bgmMode;   // switch at bar lines (phrase start, or into/out of a chase)
     playBar(nextBar, Math.max(nextTime, AC.currentTime+0.02));
-    nextTime += BEAT*3;
+    nextTime += 60/MODE_TEMPO[barMode]*3;
     nextBar = (nextBar+1) % BARS.length;
   }
 }
@@ -197,12 +239,1667 @@ bgmBtnEl.addEventListener("click", (e)=>{
   if(bgmOn) resumeRetry();
   bgmBtnEl.textContent = bgmOn ? "♪" : "―";
 });
+/* ================= THE WOLF — world data =================
+   Each area is one horizontal strip ROWS tiles high. The grid is built
+   by small helpers so the geometry stays readable and testable.
+   Tile codes:
+     '.' empty   '#' solid earth   '=' one-way plank (stand on top)
+     'C' climbable rock (solid; the werewolf climbs its side)
+     'B' barricade (solid until the werewolf breaks it)
+     'D' door (solid until opened from its door entity)
+     'h' hidden passage (solid until revealed by the wolf's nose)
+     'w' water (falling in washes Haru back, -1 life)
+   Physics reference (px, TILE=16): jump height human 38 / wolf 51 /
+   wolf+leap 90 / werewolf 58. Gap reach human ~2.5 tiles, wolf ~6,
+   wolf+leap ~11, werewolf ~4.5. Crawl gaps are 1 tile (16px) high:
+   only the crawling wolf (11px) fits; the standing wolf is 18px. */
+const TILE = 16, ROWS = 17, GROUND = 14;
+
+function makeArea(def){
+  const W = def.w, g = [];
+  for(let r=0;r<ROWS;r++){ g.push(new Array(W).fill(r>=GROUND ? "#" : ".")); }
+  const A = Object.assign({ grid:g, rest:null, hides:[], npcs:[], doors:[], enemies:[],
+    pickups:[], gates:[], moons:[], howlRocks:[], scents:[], signs:[], items:[], ends:[], decor:[] }, def);
+  return A;
+}
+// --- grid helpers -------------------------------------------------------
+function setT(A,c,r,ch){ if(r>=0&&r<ROWS&&c>=0&&c<A.w) A.grid[r][c]=ch; }
+function fill(A,c0,c1,r0,r1,ch){ for(let c=c0;c<=c1;c++) for(let r=r0;r<=r1;r++) setT(A,c,r,ch); }
+function step(A,c0,c1,top){ // ground surface at row `top` over cols c0..c1
+  for(let c=c0;c<=c1;c++) for(let r=0;r<ROWS;r++) A.grid[r][c] = r>=top ? "#" : ".";
+}
+function water(A,c0,c1){ // river / pit: no ground, water in the two bottom rows
+  for(let c=c0;c<=c1;c++) for(let r=0;r<ROWS;r++) A.grid[r][c] = r>=15 ? "w" : ".";
+}
+function plank(A,c0,c1,r){ fill(A,c0,c1,r,r,"="); }
+
+const AREA_DEFS = [];
+
+/* ---------- A01 育った森 ---------- */
+AREA_DEFS.push(function(){
+  const A = makeArea({ id:"A01", name:"育った森", w:160, bg:"A01-M", tone:"forest", moonNight:true });
+  A.rest = { c:4, id:"nest", name:"巣穴", nest:true };
+  A.signs.push({ c:9, id:"intro", once:true, text:[
+    "退治の日から、三日がたった。",
+    "母さんは、もう巣穴に戻らない。",
+    "猟犬の声が近い。ここにはいられない。" ]});
+  step(A,20,30,12); // small rise
+  plank(A,36,39,12); plank(A,41,46,10); plank(A,48,58,8); // tree branches: the high route
+  A.hides.push({c:38,kind:"bush"},{c:53,kind:"bush"},{c:66,kind:"bush"});
+  A.enemies.push({type:"dog", c:52, x1:44, x2:64});
+  A.signs.push({ c:34, id:"tut_hide", once:true, text:[
+    "茂みに入れば、姿は見えない（▼ 隠れる）。",
+    "猟犬は鼻で探す。近くでは息を潜める（潜む を押し続ける）。" ]});
+  A.moons.push({ c0:72, c1:80, id:"m_first" });
+  A.signs.push({ c:69, id:"moon_warn", once:true, text:[
+    "雲が切れて、満月がのぞいている。",
+    "月の光の下では、体が勝手に変わってしまう。" ]});
+  A.pickups.push({ c:93, ab:"scent", form:"W", name:"母の匂いの残る岩", text:[
+    "岩に、母さんの匂いが残っている。",
+    "鼻を地面に寄せると、匂いの筋が見える。",
+    "【匂いを辿る】を覚えた（狼の姿で 嗅ぐ）。" ]});
+  // the cliff with a hidden passage at its foot
+  fill(A,120,127,2,13,"#"); fill(A,120,127,12,13,"h");
+  A.scents.push({c0:94,c1:121,r:13});
+  A.signs.push({ c:110, id:"cliff", once:true, text:["切り立った崖。上には登れない。","…母さんの匂いが、崖の根もとへ続いている。"]});
+  A.hides.push({c:140,kind:"bush"});
+  return A;
+});
+
+/* ---------- A02 裏山の尾根 ---------- */
+AREA_DEFS.push(function(){
+  const A = makeArea({ id:"A02", name:"裏山の尾根", w:170, bg:"A02-M", tone:"ridge", moonNight:true });
+  A.rest = { c:4, id:"ridge", name:"岩陰の休み場" };
+  plank(A,14,19,12); A.moons.push({ c0:14, c1:19, r:12, id:"m_ridge" }); // moon rock: off the path
+  step(A,24,34,12); step(A,35,44,10); step(A,45,52,12);
+  A.hides.push({c:58,kind:"rock"},{c:72,kind:"rock"},{c:86,kind:"rock"});
+  A.enemies.push({type:"hunter", c:66, x1:60, x2:80});
+  A.pickups.push({ c:95, ab:"trail", form:"W", name:"古い狐の穴", text:[
+    "古い狐の穴。身を低くすれば、どこまでも潜っていけそうだ。",
+    "【獣道】を覚えた（狼の姿で ▼ を押すと低く進む）。" ]});
+  fill(A,105,118,4,12,"#"); // low tunnel: only row 13 is open
+  A.decor.push({c:104,kind:"thicket"});
+  A.hides.push({c:128,kind:"bush"},{c:146,kind:"bush"});
+  A.enemies.push({type:"dog", c:140, x1:130, x2:152});
+  A.signs.push({ c:30, id:"ridge_view", once:true, text:["尾根の向こうに、初めて見る村の灯りがある。"]});
+  return A;
+});
+
+/* ---------- A03 村はずれと畑 ---------- */
+AREA_DEFS.push(function(){
+  const A = makeArea({ id:"A03", name:"村はずれと畑", w:190, bg:"A03-N", tone:"field", village:true });
+  A.rest = { c:4, id:"fieldhut", name:"畑小屋の裏" };
+  plank(A,13,17,12); A.moons.push({ c0:13, c1:17, r:12, id:"m_field" });
+  step(A,50,64,13); step(A,65,80,12); step(A,81,90,13);
+  A.npcs.push({ c:40, id:"farmer", kind:"oldwoman", name:"畑のおばあさん" });
+  A.items.push({ c:76, id:"sickle", needFlag:"req_sickle", name:"鎌" });
+  A.hides.push({c:58,kind:"straw"},{c:86,kind:"cart"},{c:97,kind:"straw"},{c:108,kind:"straw"});
+  A.enemies.push({type:"villager", c:112, x1:100, x2:116, id:"kido_guard"});
+  // fence: door rows 10-12, crawl gap at row 13
+  fill(A,120,121,1,9,"#"); fill(A,120,121,10,12,"D");
+  A.doors.push({ c:120, id:"kido", r0:10, r1:12, need:"farmer", name:"村の木戸" });
+  A.hides.push({c:136,kind:"barrel"},{c:152,kind:"barrel"},{c:170,kind:"bush"});
+  A.enemies.push({type:"villager", c:145, x1:130, x2:160});
+  A.enemies.push({type:"villager", c:165, x1:150, x2:180, minRumor:30});
+  A.signs.push({ c:118, id:"fence", once:true, text:["村の柵。木戸の下に、細い隙間がある。"]});
+  return A;
+});
+
+/* ---------- A04 村の奥 ---------- */
+AREA_DEFS.push(function(){
+  const A = makeArea({ id:"A04", name:"村の奥", w:200, bg:"A04-N", tone:"village", village:true });
+  A.rest = { c:4, id:"barn", name:"納屋の陰" };
+  plank(A,10,14,12); A.moons.push({ c0:10, c1:14, r:12, id:"m_village" });
+  // roofs: the hidden route over the street
+  plank(A,20,24,12); plank(A,26,40,10); plank(A,44,60,10);
+  plank(A,84,92,12); plank(A,94,106,10); plank(A,124,126,12); plank(A,128,140,10); plank(A,144,160,10); plank(A,164,189,10);
+  A.hides.push({c:32,kind:"barrel"},{c:50,kind:"wood"},{c:64,kind:"wood"},{c:98,kind:"barrel"},{c:134,kind:"barrel"},{c:156,kind:"wood"},{c:172,kind:"barrel"});
+  A.enemies.push({type:"villager", c:40, x1:28, x2:62});
+  A.enemies.push({type:"villager", c:150, x1:136, x2:170});
+  A.enemies.push({type:"villager", c:76, x1:76, x2:76, dir:-1, perch:7, id:"firewatch", range:150, turn:4}); // fire lookout
+  A.enemies.push({type:"villager", c:100, x1:90, x2:120, minRumor:25});
+  plank(A,74,78,7); fill(A,75,75,8,13,"="); // the lookout tower
+  A.npcs.push({ c:68, id:"oldman", kind:"oldman", name:"井戸のそばの老人" });
+  // mansion gate (speech) -> sub-room A04X
+  A.doors.push({ c:116, id:"yashiki", r0:11, r1:13, need:"speech", name:"屋敷の門", to:"A04X", visual:true });
+  // river gate: door rows 10-12, crawl gap row 13
+  fill(A,192,193,1,9,"#"); fill(A,192,193,10,12,"D");
+  A.doors.push({ c:192, id:"kawamon", r0:10, r1:12, need:"helped", name:"川へ出る門" });
+  A.enemies.push({type:"villager", c:183, x1:183, x2:183, dir:-1, id:"gatekeeper"});
+  return A;
+});
+
+/* ---------- A05 川と橋 ---------- */
+AREA_DEFS.push(function(){
+  const A = makeArea({ id:"A05", name:"川と橋", w:200, bg:"A05-N", bgMoon:"A05-M", bgDay:"A05-D", tone:"river" });
+  A.rest = { c:4, id:"riverhut", name:"川原の小屋" };
+  plank(A,13,18,12); A.moons.push({ c0:13, c1:18, r:12, id:"m_river" });
+  water(A,39,171);
+  plank(A,24,26,12); plank(A,27,29,10); plank(A,30,31,8); // stairs up to the bridge (planks: the bank under them stays open)
+  fill(A,32,175,7,7,"#"); // the bridge deck, high enough for a wolf to jump the stones beneath
+  plank(A,176,177,9); plank(A,178,180,11);
+  const stones=[[42,44],[50,52],[58,60],[66,68],[74,76],[100,102],[108,110],[116,118],[124,126],[132,134],[140,142],[148,150],[156,158],[164,166]];
+  for(const [a,b] of stones) fill(A,a,b,13,14,"#");
+  fill(A,80,96,13,16,"#"); // island
+  A.hides.push({c:86,kind:"reed"},{c:93,kind:"reed"},{c:46,kind:"reed"},{c:140,kind:"reed"});
+  A.enemies.push({type:"villager", c:100, x1:80, x2:120, row:7, id:"bridgeguard", range:110});
+  A.enemies.push({type:"dog", c:190, x1:184, x2:196, minRumor:20});
+  A.pickups.push({ c:186, ab:"leap", form:"any", name:"鹿の跳んだ跡", text:[
+    "川岸の土に、鹿が跳んだ跡が残っている。",
+    "踏み切りの深さ、着地の遠さ。体が覚えた。",
+    "【大跳躍】を覚えた（狼の姿のジャンプが高く遠くなる）。" ]});
+  return A;
+});
+
+/* ---------- A06 川下の葦原 ---------- */
+AREA_DEFS.push(function(){
+  const A = makeArea({ id:"A06", name:"川下の葦原", w:190, bg:"A06-N", tone:"marsh" });
+  A.rest = { c:4, id:"marsh", name:"葦原の舟小屋" };
+  plank(A,15,17,12); plank(A,18,20,10); plank(A,21,72,9); // boardwalk (the open route, above the reeds)
+  A.hides.push({c:25,kind:"reed"},{c:38,kind:"reed"},{c:52,kind:"reed"},{c:66,kind:"reed"});
+  A.enemies.push({type:"hunter", c:44, x1:30, x2:60});
+  A.enemies.push({type:"dog", c:56, x1:40, x2:72});
+  A.moons.push({ c0:80, c1:86, id:"m_control", control:true });
+  A.signs.push({ c:76, id:"marsh_moon", once:true, text:["葦の切れ目に、満月の光が溜まっている。"]});
+  fill(A,98,110,3,12,"#"); // crawl tunnel
+  fill(A,120,121,1,9,"#"); fill(A,120,121,10,13,"D"); // fisher's gate: full height door
+  A.doors.push({ c:120, id:"gyosha", r0:10, r1:13, need:"human", name:"漁師小屋の戸" });
+  water(A,130,159);
+  for(const [a,b] of [[135,137],[143,145],[150,152],[156,158]]) fill(A,a,b,13,14,"#");
+  A.enemies.push({type:"hunter", c:172, x1:166, x2:178});
+  A.hides.push({c:161,kind:"reed"},{c:172,kind:"reed"});
+  return A;
+});
+
+/* ---------- A07 谷と崩れた橋 ---------- */
+AREA_DEFS.push(function(){
+  const A = makeArea({ id:"A07", name:"谷と崩れた橋", w:190, bg:"A07-N", tone:"gorge" });
+  step(A,0,55,9);
+  A.rest = { c:4, id:"gorge", name:"谷の岩屋" };
+  fill(A,55,55,9,14,"C");
+  water(A,56,65); fill(A,59,62,14,14,"#"); // ledge at the bottom of the gorge
+  step(A,66,190,9); fill(A,66,66,9,14,"C");
+  A.decor.push({c:52,kind:"ropeL"},{c:68,kind:"ropeR"});
+  A.gates.push({c:55,icon:"跳"},{c:170,icon:"跳"});
+  A.hides.push({c:90,kind:"rock"},{c:118,kind:"rock"},{c:140,kind:"rock"},{c:160,kind:"rock"});
+  A.pickups.push({ c:104, ab:"howl", form:"W", name:"こだまの岩", text:[
+    "谷に向かって吠えると、遠くの山から返事が返ってきた。",
+    "…この先に、仲間がいる。",
+    "【遠吠え】を覚えた（狼の姿で 吠える。注意を逸らし、辺りの様子を知る）。" ]});
+  A.enemies.push({type:"hunter", c:130, x1:120, x2:150});
+  A.enemies.push({type:"dog", c:150, x1:132, x2:164});
+  A.howlRocks.push({ c:112, targets:[0,1], name:"遠吠えの岩" });
+  plank(A,122,134,4); plank(A,139,152,4); plank(A,157,169,4); // high ledges: the leaping route over the watchers
+  step(A,170,190,4); fill(A,170,170,4,8,"C");
+  return A;
+});
+
+/* ---------- A08 猟師の山 ---------- */
+AREA_DEFS.push(function(){
+  const A = makeArea({ id:"A08", name:"猟師の山", w:200, bg:"A08-N", tone:"mountain" });
+  A.rest = { c:4, id:"mountain", name:"炭焼き跡" };
+  A.npcs.push({ c:30, id:"hermit", kind:"hermit", name:"山の民の老婆" });
+  step(A,50,60,12); step(A,61,70,13);
+  A.howlRocks.push({ c:82, targets:[0], name:"遠吠えの岩" });
+  A.gates.push({c:100,icon:"吠"});
+  plank(A,118,123,7); fill(A,120,121,8,13,"=");
+  A.enemies.push({type:"hunter", c:120, x1:120, x2:120, dir:-1, perch:7, id:"tower", range:170});
+  A.hides.push({c:95,kind:"rock"},{c:108,kind:"rock"},{c:135,kind:"bush"},{c:165,kind:"bush"});
+  A.enemies.push({type:"hunter", c:150, x1:140, x2:172});
+  A.enemies.push({type:"dog", c:160, x1:150, x2:176, minRumor:20});
+  A.npcs.push({ c:186, id:"trapped", kind:"hunter", name:"罠にかかった猟師" });
+  return A;
+});
+
+/* ---------- A09 猟師の砦 ---------- */
+AREA_DEFS.push(function(){
+  const A = makeArea({ id:"A09", name:"猟師の砦", w:200, bg:"A09-N", tone:"fort" });
+  A.rest = { c:4, id:"fortedge", name:"砦の外の岩陰" };
+  A.enemies.push({type:"dog", c:36, x1:30, x2:42, chain:true});
+  A.enemies.push({type:"dog", c:52, x1:46, x2:58, chain:true});
+  A.enemies.push({type:"dog", c:66, x1:60, x2:72, chain:true});
+  A.enemies.push({type:"fort", c:84, x1:78, x2:94});
+  A.gates.push({c:30,icon:"影"});
+  A.signs.push({ c:22, id:"kennel", once:true, text:["砦の犬小屋。鼻のいい犬が何頭もいる。","匂いも気配も消せなければ、ここは抜けられない。"]});
+  fill(A,100,101,1,5,"#"); fill(A,100,101,6,12,"B"); // main gate: barricade with a drain gap
+  A.hides.push({c:86,kind:"wood"},{c:96,kind:"barrel"},{c:115,kind:"barrel"},{c:132,kind:"wood"},{c:150,kind:"barrel"},{c:176,kind:"barrel"});
+  A.enemies.push({type:"fort", c:125, x1:108, x2:142});
+  plank(A,158,163,7); fill(A,160,160,8,13,"=");
+  A.enemies.push({type:"hunter", c:161, x1:161, x2:161, dir:-1, perch:7, id:"forttower", range:180, turn:3});
+  A.howlRocks.push({ c:146, targets:[5], name:"砦の見張り台の陰" });
+  fill(A,192,193,1,8,"#"); fill(A,192,193,9,12,"D");
+  A.doors.push({ c:192, id:"backgate", r0:9, r1:12, need:"human", name:"砦の裏門" });
+  return A;
+});
+
+/* ---------- A10 向こうの山 ---------- */
+AREA_DEFS.push(function(){
+  const A = makeArea({ id:"A10", name:"向こうの山", w:160, bg:"A10-N", tone:"far" });
+  A.rest = { c:4, id:"farmount", name:"山の入口" };
+  step(A,30,45,12); step(A,46,70,11); step(A,71,90,12);
+  A.signs.push({ c:20, id:"far1", once:true, text:["人の手の届かない山。","風の匂いに、ほかの狼が混じっている。"]});
+  A.ends.push({ c0:146, c1:159 });
+  return A;
+});
+
+/* ---------- A04X 屋敷の奥 (side room) ---------- */
+const SUB_DEFS = {
+  A04X: function(){
+    const A = makeArea({ id:"A04X", name:"屋敷の奥", w:34, bg:"A04-N", tone:"interior", sub:true, back:{area:"A04", c:116} });
+    fill(A,0,0,0,13,"#"); fill(A,33,33,0,13,"#"); fill(A,0,33,0,3,"#");
+    A.npcs.push({ c:22, id:"maid", kind:"maid", name:"屋敷の古い女中" });
+    A.doors.push({ c:2, id:"yashiki_back", r0:11, r1:13, exit:true, name:"門へ戻る", visual:true });
+    return A;
+  }
+};
+
+const ABILITIES = [
+  { id:"scent",   name:"匂いを辿る", icon:"匂" },
+  { id:"trail",   name:"獣道",       icon:"獣" },
+  { id:"leap",    name:"大跳躍",     icon:"跳" },
+  { id:"control", name:"変身の制御", icon:"制" },
+  { id:"howl",    name:"遠吠え",     icon:"吠" },
+  { id:"speech",  name:"人の言葉",   icon:"言" },
+  { id:"shadow",  name:"影歩き",     icon:"影" },
+];
+
+/* ================= THE WOLF — game =================
+   Fixed 60 Hz logic. View 480x270 world px drawn at 2x into a 960x540
+   canvas. Three forms (H human / W wolf / X werewolf); every change of
+   form passes through X. Stealth: sight (cones), smell (dogs), noise.
+   The "how the story is told" record is kept as events from the start
+   so endings can be re-cut later. */
+const VW = 480, VH = 270, DT = 1/60;
+// ---- tunable constants (initial values proposed for the spec's open numbers) ----
+const FORMS = {
+  H: { w:10, h:26, spd:78,  acc:900,  jump:262, name:"人"   },
+  W: { w:20, h:18, spd:150, acc:1300, jump:303, name:"狼", crawlH:11, crawlSpd:60, leapJump:410, leapSpd:250 },
+  X: { w:14, h:34, spd:118, acc:1100, jump:323, name:"人狼", climb:72 },
+};
+const G_UP = 900, G_DOWN = 1400, APEX_V = 60, APEX_MUL = 0.55, COYOTE = 0.10, JBUF = 0.12;
+const BREATH_MAX = 4.0, BREATH_CD = 3.0;        // 息を潜める: 持続4秒、再使用まで3秒
+const MORPH_CTRL = 0.35, MORPH_WILD = 0.9, RAGE_TIME = 3.2;
+const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
+const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
+const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
+const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
+const VERSION = "v0.4.0";
+
+const ENEMY_T = {
+  villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
+  hunter:  { spd:40, chase:100, range:150, h:28, w:10, eye:24, see:true, bow:true },
+  fort:    { spd:40, chase:96,  range:140, h:30, w:12, eye:26, see:true, spear:true },
+  dog:     { spd:46, chase:140, range:0,   h:14, w:18, eye:10, smell:true },
+};
+
+let G = null;               // the running game
+let AREAS = null;           // built lazily
+const BG_IMG = {};
+function bgImage(id){
+  if(!id) return null;
+  if(!(id in BG_IMG)){
+    const im = new Image(); BG_IMG[id] = im; im.ok = false;
+    im.onload = ()=>{ im.ok = true; }; im.onerror = ()=>{ im.bad = true; };
+    im.src = "assets/bg/" + id + ".jpg";
+  }
+  return BG_IMG[id].ok ? BG_IMG[id] : null;
+}
+function buildAreas(){
+  AREAS = { list:[], byId:{} };
+  AREA_DEFS.forEach((f,i)=>{ const A=f(); A.index=i; AREAS.list.push(A); AREAS.byId[A.id]=A; });
+  for(const k in SUB_DEFS){ const A=SUB_DEFS[k](); A.index=-1; AREAS.byId[k]=A; }
+}
+
+/* ---------------- state ---------------- */
+function freshState(){
+  return {
+    v:1,
+    abilities:{ scent:false, trail:false, leap:false, control:false, howl:false, speech:false, shadow:false },
+    flags:{}, helped:[], restsVisited:[], lastRest:{ area:"A01", id:"nest" },
+    explore:{ cells:{}, gatesSeen:{} },
+    rumor:{ value:0, max:0 },
+    record:{ found:0, caught:0, harmedHumans:0, harmedDogs:0, events:[] },
+    meta:{ playtimeSec:0, cleared:false },
+  };
+}
+function newGame(){
+  if(!AREAS) buildAreas();
+  G = { S:freshState(), mode:"play", time:0, toasts:[], dialog:null, banner:null,
+        cam:{x:0,y:0}, arrows:[], fx:[], morning:false, menuSel:0 };
+  enterArea("A01", AREAS.byId.A01.rest.c, "rest");
+  G.S.restsVisited.push("A01:nest");
+}
+function loadGame(){
+  if(!AREAS) buildAreas();
+  let d=null;
+  try{ d = JSON.parse(localStorage.getItem(SAVE_KEY)||"null"); }catch(e){ d=null; }
+  if(!d){ newGame(); return false; }
+  const S = freshState();
+  // forward-compatible merge: missing items take their initial values (GDD 19.2)
+  if(d.abilities) for(const k in S.abilities) S.abilities[k] = !!d.abilities[k];
+  S.flags = d.flags && typeof d.flags==="object" ? d.flags : {};
+  S.helped = Array.isArray(d.helped) ? d.helped : [];
+  S.restsVisited = Array.isArray(d.restsVisited) ? d.restsVisited : [];
+  if(d.lastRest && AREAS.byId[d.lastRest.area]) S.lastRest = d.lastRest;
+  if(d.explore){ S.explore.cells = d.explore.cells||{}; S.explore.gatesSeen = d.explore.gatesSeen||{}; }
+  if(d.rumor){ S.rumor.value = +d.rumor.value||0; S.rumor.max = +d.rumor.max||0; }
+  if(d.record) for(const k in S.record) if(d.record[k]!==undefined) S.record[k]=d.record[k];
+  if(d.meta) for(const k in S.meta) if(d.meta[k]!==undefined) S.meta[k]=d.meta[k];
+  G = { S, mode:"play", time:0, toasts:[], dialog:null, banner:null, cam:{x:0,y:0}, arrows:[], fx:[], morning:true, menuSel:0 };
+  const A = AREAS.byId[S.lastRest.area];
+  enterArea(A.id, A.rest.c, "rest");
+  G.morning = true;
+  return true;
+}
+function hasSave(){ try{ return !!localStorage.getItem(SAVE_KEY); }catch(e){ return false; } }
+function saveGame(){
+  const S = G.S;
+  const out = JSON.stringify(S);      // values are final at this point; written in one go (GDD 19.3)
+  try{ localStorage.setItem(SAVE_KEY, out); }catch(e){}
+}
+function logEvent(type, detail){
+  G.S.record.events.push({ t:Math.round(G.S.meta.playtimeSec), type, area:G.area ? G.area.id : "", detail:detail||"" });
+  if(G.S.record.events.length>400) G.S.record.events.shift();
+}
+function addRumor(n, why){
+  const R = G.S.rumor;
+  R.value = Math.min(100, R.value + n);
+  if(R.value > R.max) R.max = R.value;
+  logEvent("rumor", why+" +"+n);
+}
+
+/* ---------------- area loading ---------------- */
+function areaGridCopy(A){ return A.grid.map(r=>r.slice()); }
+function enterArea(id, c, how){
+  const A = AREAS.byId[id];
+  const S = G.S;
+  G.area = A;
+  G.grid = areaGridCopy(A);
+  // persistent world changes
+  for(const d of A.doors){ if(S.flags["door:"+d.id] && !d.visual) for(let r=d.r0;r<=d.r1;r++){ setGrid(d.c,r,"."); setGrid(d.c+1,r,"."); } }
+  if(S.flags["rev:"+A.id]) for(let r=0;r<ROWS;r++) for(let cc=0;cc<A.w;cc++) if(G.grid[r][cc]==="h") G.grid[r][cc]="v";
+  for(let r=0;r<ROWS;r++) for(let cc=0;cc<A.w;cc++) if(G.grid[r][cc]==="B" && S.flags["brk:"+A.id+":"+cc]) G.grid[r][cc]=".";
+  // enemies (rumor brings extra watchers)
+  G.enemies = [];
+  A.enemies.forEach((e,i)=>{
+    if(e.minRumor && S.rumor.value < e.minRumor) { G.enemies.push(null); return; }
+    const T = ENEMY_T[e.type];
+    const x = e.c*TILE+8;
+    let y = e.perch ? e.perch*TILE : e.row ? e.row*TILE : groundY(e.c);
+    G.enemies.push({ i, def:e, type:e.type, T, x, y, home:x, x1:e.x1*TILE+8, x2:e.x2*TILE+8,
+      dir:e.dir||1, state:"patrol", sus:0, t:0, lost:0, lastX:x, cd:0, pause:0, down:0, alerted:false, seenX:false });
+  });
+  G.arrows = []; G.fx = [];
+  const P = G.P || {};
+  const form = P.form || "H";
+  const px = c*TILE + 8;
+  G.P = Object.assign(newPlayer(form), { x:px - FORMS[form].w/2, y:groundYAt(px, form) - FORMS[form].h });
+  if(P.hp!==undefined && how!=="rest"){ G.P.hp = P.hp; }
+  G.P.facing = how==="fromRight" ? -1 : 1;
+  G.P.safe = { x:G.P.x, y:G.P.y };
+  G.moonLock = true;      // must step out of a moon zone before it can trigger
+  G.cam.x = clamp(G.P.x - VW/2, 0, A.w*TILE - VW);
+  G.cam.y = ROWS*TILE - VH;
+  if(!A.sub && how!=="load") G.banner = { text:A.name, t:2.6 };
+  if(A.id!=="A04X") G.morning = (how==="rest") ? G.morning : false;
+  markExplore();
+}
+function newPlayer(form){
+  return { form, x:0, y:0, vx:0, vy:0, onGround:false, facing:1, hp:5, maxHp:5,
+    coyote:0, jbuf:0, jumpHeld:false, hidden:null, breathing:false, breath:BREATH_MAX, breathCD:0,
+    crawl:false, morph:null, rage:null, fear:0, scentT:0, howlCD:0, atk:0, atkCD:0, inv:0,
+    climbing:false, cycleTo:"W", noise:0, landNoise:0, safe:null, fallFrom:0, anim:0 };
+}
+function setGrid(c,r,ch){ if(r>=0&&r<ROWS&&c>=0&&c<G.area.w) G.grid[r][c]=ch; }
+function tileAt(c,r){
+  if(c<0) c=0; else if(c>=G.area.w) c=G.area.w-1;   // the world continues past the edge like its last column
+  if(r<0) return ".";
+  if(r>=ROWS) return ".";
+  return G.grid[r][c];
+}
+function isSolid(ch){ return ch==="#"||ch==="C"||ch==="B"||ch==="D"||ch==="h"; }
+function groundY(c){ // the lowest standable surface in column c (the ground, not a branch above it)
+  for(let r=ROWS-1;r>0;r--){ const t=tileAt(c,r), up=tileAt(c,r-1); if((isSolid(t)||t==="=") && !isSolid(up)) return r*TILE; }
+  return ROWS*TILE;
+}
+function groundYAt(px, form){
+  const c = Math.floor(px/TILE);
+  // prefer the lowest open floor where the form fits (spawns at ground level)
+  const h = FORMS[form].h;
+  for(let r=ROWS-1;r>0;r--){
+    const t=tileAt(c,r), above=tileAt(c,r-1);
+    if((isSolid(t)) && !isSolid(above) && above!=="w"){
+      let ok=true; for(let k=1;k<=Math.ceil(h/TILE);k++){ if(isSolid(tileAt(c,r-k))) ok=false; }
+      if(ok) return r*TILE;
+    }
+  }
+  return groundY(c);
+}
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+/* ---------------- input ---------------- */
+const IN = { left:false, right:false, down:false, jump:false, act:false, breath:false, morph:false, scent:false, howl:false, attack:false };
+const PRESS = {};      // edge-triggered presses this frame
+function press(k){ PRESS[k]=true; }
+const KEYMAP = { ArrowLeft:"left", KeyA:"left", ArrowRight:"right", KeyD:"right", ArrowDown:"down", KeyS:"down",
+  Space:"jump", ArrowUp:"jump", KeyW:"jump", KeyE:"act", Enter:"act", ShiftLeft:"breath", ShiftRight:"breath", KeyB:"breath",
+  KeyC:"morph", KeyF:"scent", KeyH:"howl", KeyJ:"attack", KeyZ:"attack" };
+window.addEventListener("keydown", e=>{
+  if(!G || !gameShown) return;
+  if(e.code==="KeyM"){ toggleMap(); e.preventDefault(); return; }
+  if(e.code==="Escape"){ toggleMenu(); e.preventDefault(); return; }
+  if(G.dialog){ if(e.code==="Space"||e.code==="Enter"||e.code==="KeyE"){ dialogAdvance(); e.preventDefault(); }
+    else if(e.code==="ArrowUp"||e.code==="ArrowDown"){ dialogMove(e.code==="ArrowUp"?-1:1); e.preventDefault(); } return; }
+  const k = KEYMAP[e.code]; if(!k) return;
+  if(!IN[k]) press(k);
+  IN[k]=true; e.preventDefault();
+});
+window.addEventListener("keyup", e=>{ const k=KEYMAP[e.code]; if(k) IN[k]=false; });
+
+/* ---------------- helpers: geometry & collision ---------------- */
+function pBox(P){ const F=FORMS[P.form]; const h = P.crawl ? F.crawlH : F.h; return { x:P.x, y:P.y + (F.h-h), w:F.w, h }; }
+function boxHitsSolid(x,y,w,h){
+  const c0=Math.floor(x/TILE), c1=Math.floor((x+w-0.01)/TILE), r0=Math.floor(y/TILE), r1=Math.floor((y+h-0.01)/TILE);
+  for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++) if(isSolid(tileAt(c,r))) return true;
+  return false;
+}
+function boxInWater(x,y,w,h){
+  const c0=Math.floor(x/TILE), c1=Math.floor((x+w-0.01)/TILE), r0=Math.floor(y/TILE), r1=Math.floor((y+h-0.01)/TILE);
+  for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++) if(tileAt(c,r)==="w") return true;
+  return false;
+}
+function fitsForm(P, form, crawl){
+  const F=FORMS[form], h = crawl?F.crawlH:F.h;
+  const feet = P.y + FORMS[P.form].h;                // keep the feet where they are
+  const cx = P.x + FORMS[P.form].w/2;
+  return !boxHitsSolid(cx-F.w/2, feet-h, F.w, h);
+}
+function nudgeToFit(P, form){ // slide sideways a little so a wider body fits beside a wall
+  for(const d of [0,-2,2,-4,4,-6,6,-8,8,-10,10,-12,12]){
+    P.x += d; if(fitsForm(P,form,false)) return true; P.x -= d;
+  }
+  return false;
+}
+function changeForm(P, form){
+  const feet = P.y + FORMS[P.form].h, cx = P.x + FORMS[P.form].w/2;
+  P.form = form; P.crawl=false;
+  P.x = cx - FORMS[form].w/2; P.y = feet - FORMS[form].h;
+}
+function lineClear(x0,y0,x1,y1){
+  const d = Math.hypot(x1-x0,y1-y0), n=Math.ceil(d/6);
+  for(let i=1;i<n;i++){ const x=x0+(x1-x0)*i/n, y=y0+(y1-y0)*i/n;
+    if(isSolid(tileAt(Math.floor(x/TILE),Math.floor(y/TILE)))) return false; }
+  return true;
+}
+
+/* ---------------- player update ---------------- */
+function updatePlayer(dt){
+  const P=G.P, A=G.area, S=G.S;
+  const F=FORMS[P.form];
+  P.inv=Math.max(0,P.inv-dt); P.howlCD=Math.max(0,P.howlCD-dt); P.atkCD=Math.max(0,P.atkCD-dt);
+  P.scentT=Math.max(0,P.scentT-dt); P.atk=Math.max(0,P.atk-dt); P.anim+=dt;
+  // ---- transformation in progress ----
+  if(P.morph){
+    P.morph.t += dt; P.vx *= 0.8;
+    applyGravity(P,dt); moveY(P,dt);
+    if(P.morph.t >= P.morph.dur){
+      const to=P.morph.to; P.morph=null;
+      if(fitsForm(P,to,false) || nudgeToFit(P,to)) changeForm(P,to);
+      if(P.rage && P.rage.phase==="toX"){ P.rage.phase="rage"; P.rage.t=0; }
+      else if(P.rage && P.rage.phase==="toW"){ endRage(); }
+      else toast(FORMS[P.form].name+"の姿になった");
+    }
+    witnessMorph();
+    return;
+  }
+  // ---- berserk: the werewolf runs wild ----
+  let ix=0, wantJump=false;
+  if(P.rage && P.rage.phase==="rage"){
+    P.rage.t += dt;
+    const tgt = nearestEnemy(90);
+    if(tgt){ P.facing = Math.sign(tgt.x - (P.x+F.w/2))||P.facing; if(Math.abs(tgt.x-(P.x+F.w/2))<34 && P.atkCD<=0) doAttack(); }
+    ix = P.facing;
+    if(boxHitsSolid(P.x+P.facing*4, P.y, F.w, F.h-2) && P.onGround) wantJump=true;
+    if(P.rage.t >= RAGE_TIME){ P.rage.phase="toW"; startMorph("W", MORPH_WILD); }
+  } else if(!P.rage){
+    if(IN.left) ix-=1; if(IN.right) ix+=1;
+  }
+  // ---- hiding ----
+  if(P.hidden){
+    P.vx=0;
+    if(PRESS.down || PRESS.jump || ix!==0){ P.hidden=null; P.breathing=false; }
+  } else if(PRESS.down && (P.form==="H"||P.form==="W") && P.onGround && !P.rage){
+    const h = hideAt(P);
+    if(h){ P.hidden=h; P.x = h.x - F.w/2; P.vx=0; toast("隠れた"); }
+  }
+  // ---- crawl (wolf with 獣道) ----
+  const wantCrawl = P.form==="W" && S.abilities.trail && IN.down && !P.hidden && P.onGround;
+  if(wantCrawl) P.crawl = true;
+  else if(P.crawl && fitsForm(P,"W",false)) P.crawl = false;
+  // ---- breath ----
+  P.breathCD = Math.max(0,P.breathCD-dt);
+  const still = Math.abs(P.vx)<8 && ix===0 && P.onGround;
+  if(IN.breath && P.breathCD<=0 && P.breath>0 && (still || P.hidden) && P.form!=="X"){
+    P.breathing = true; P.breath -= dt;
+    if(P.breath<=0){ P.breath=0; P.breathing=false; P.breathCD=BREATH_CD; toast("息が続かない"); }
+  } else {
+    if(P.breathing && !IN.breath) P.breathCD = Math.max(P.breathCD, 0.6);
+    P.breathing=false; P.breath = Math.min(BREATH_MAX, P.breath + dt*(P.breathCD>0?0:0.8));
+  }
+  // ---- horizontal ----
+  let spd = F.spd;
+  if(P.crawl) spd = F.crawlSpd;
+  if(P.form==="W" && S.abilities.leap && !P.onGround && P.leapAir) spd = F.leapSpd;
+  if(P.hidden||P.breathing) { ix=0; }
+  const acc = P.onGround ? F.acc : F.acc*0.75;
+  if(ix!==0){ P.vx += ix*acc*dt; P.vx = clamp(P.vx,-spd,spd); P.facing=ix; }
+  else { const dec=(P.onGround?F.acc*1.2:F.acc*0.4)*dt; P.vx = Math.abs(P.vx)<=dec?0:P.vx-Math.sign(P.vx)*dec; }
+  // ---- climbing (werewolf on C rock) ----
+  P.climbing=false;
+  if(P.form==="X" && ix!==0 && !P.rage){
+    const probe = ix>0 ? P.x+F.w+1 : P.x-1;
+    const c=Math.floor(probe/TILE), r=Math.floor((P.y+F.h/2)/TILE), rTop=Math.floor((P.y+2)/TILE);
+    if(tileAt(c,r)==="C" || tileAt(c,rTop)==="C"){
+      P.climbing=true; P.vy = -F.climb;
+      if(tileAt(c,rTop)!=="C" && !isSolid(tileAt(c,rTop))){ P.vy=-230; P.vx = ix*80; } // top out
+    }
+  }
+  // ---- jump ----
+  P.coyote = P.onGround ? COYOTE : Math.max(0,P.coyote-dt);
+  if(PRESS.jump && !P.hidden) P.jbuf = JBUF; else P.jbuf = Math.max(0,P.jbuf-dt);
+  if(wantJump) P.jbuf = JBUF;
+  const leapReady = P.form==="W" && S.abilities.leap && IN.down;   // 大跳躍: crouch (▼) and spring (跳)
+  if(P.jbuf>0 && P.coyote>0 && (!P.crawl || leapReady) && !P.breathing && (!P.crawl || fitsForm(P,"W",false))){
+    let jv = F.jump; P.leapAir=false;
+    if(leapReady){ jv = F.leapJump; P.leapAir=true; P.crawl=false; }
+    if(P.leapAir && Math.abs(P.vx)>90) P.vx = Math.sign(P.vx)*F.leapSpd;
+    P.vy = -jv; P.jbuf=0; P.coyote=0; P.onGround=false; P.jumpHeld=true;
+  }
+  if(!IN.jump && P.jumpHeld && P.vy<0 && !P.rage){ P.vy *= 0.5; P.jumpHeld=false; }
+  if(P.vy>=0) P.jumpHeld=false;
+  if(!P.climbing) applyGravity(P,dt);
+  // ---- move ----
+  moveX(P,dt); const wasAir=!P.onGround; const vyBefore=P.vy; moveY(P,dt);
+  if(P.onGround && wasAir){ P.leapAir=false; if(vyBefore>520) P.landNoise=0.25; }
+  P.landNoise=Math.max(0,P.landNoise-dt);
+  // ---- noise radius ----
+  const fast = Math.abs(P.vx) > F.spd*0.7;
+  let noise = 0;
+  if(!P.hidden && !P.breathing){
+    if(P.form==="X") noise = Math.abs(P.vx)>10 ? 90 : 40;
+    else if(Math.abs(P.vx)>10) noise = (P.form==="W"&&fast) ? 56 : 26;
+    if(S.abilities.shadow && P.form!=="X") noise = fast ? 20 : 0;
+    if(P.landNoise>0) noise = Math.max(noise, S.abilities.shadow?24:70);
+  }
+  P.noise = noise; P.fast = fast;
+  // ---- water / falling out ----
+  const B=pBox(P);
+  if(boxInWater(B.x,B.y,B.w,B.h) || P.y > ROWS*TILE+40){ washBack(); return; }
+  if(P.onGround && !boxInWater(B.x,B.y+B.h+2,B.w,4)) P.safe={x:P.x,y:P.y};
+  // ---- actions ----
+  if(PRESS.act && !P.rage) interact();
+  if(PRESS.morph && !P.rage) tryMorph();
+  if(PRESS.scent && P.form==="W" && S.abilities.scent) doScent();
+  if(PRESS.howl && P.form==="W" && S.abilities.howl && !P.rage) doHowl();
+  if(PRESS.attack && !P.rage) doAttack();
+  // ---- moon light ----
+  checkMoon();
+  // ---- touch pickups / signs / ends ----
+  checkTouches();
+  // ---- fear ----
+  let chasing=false, susNear=false;
+  for(const e of G.enemies){ if(!e) continue; if(e.state==="alert") chasing=true; if(e.state==="sus" && Math.abs(e.x-P.x)<160) susNear=true; }
+  if(chasing) P.fear += FEAR_CHASE*dt; else if(susNear) P.fear += FEAR_SUS*dt; else P.fear -= FEAR_DECAY*dt;
+  P.fear = clamp(P.fear,0,100);
+  if(!S.abilities.control && P.fear>=100 && P.form!=="X" && !P.rage){ toast("怖い――体が、勝手に"); startRage("fear"); }
+}
+function applyGravity(P,dt){
+  let g = P.vy<0 ? G_UP : G_DOWN;
+  if(Math.abs(P.vy)<APEX_V) g*=APEX_MUL;
+  P.vy = Math.min(P.vy + g*dt, 700);
+}
+function moveX(P,dt){
+  const B=pBox(P); let nx = B.x + P.vx*dt;
+  if(boxHitsSolid(nx,B.y,B.w,B.h)){
+    if(P.vx>0) nx = Math.floor((nx+B.w)/TILE)*TILE - B.w - 0.01; else nx = Math.floor(nx/TILE+1)*TILE + 0.01;
+    if(boxHitsSolid(nx,B.y,B.w,B.h)) nx=B.x;
+    P.vx=0;
+  }
+  nx = clamp(nx, -6, G.area.w*TILE - B.w + 6);
+  P.x += nx - B.x;
+}
+function moveY(P,dt){
+  const B=pBox(P); const prevBottom = B.y+B.h; let ny = B.y + P.vy*dt;
+  P.onGround=false;
+  if(P.vy>=0){
+    // landing on solid or one-way planks
+    const bottom = ny + B.h;
+    const c0=Math.floor(B.x/TILE), c1=Math.floor((B.x+B.w-0.01)/TILE), r=Math.floor(bottom/TILE);
+    for(let c=c0;c<=c1;c++){
+      const t=tileAt(c,r);
+      if(isSolid(t) || (t==="=" && prevBottom <= r*TILE+0.5)){
+        ny = r*TILE - B.h; P.vy=0; P.onGround=true; break;
+      }
+    }
+  } else if(boxHitsSolid(B.x,ny,B.w,B.h)){
+    ny = Math.floor(ny/TILE+1)*TILE + 0.01; P.vy=0;
+  }
+  P.y += ny - B.y;
+}
+function washBack(){
+  const P=G.P;
+  hurt(1, "川に落ちた");
+  if(G.mode!=="play") return;
+  P.x=P.safe.x; P.y=P.safe.y; P.vx=0; P.vy=0;
+  if(P.rage){ P.rage=null; P.morph=null; if(P.form==="X" && fitsForm(P,"W",false)) changeForm(P,"W"); }
+}
+function hideAt(P){
+  const cx=P.x+FORMS[P.form].w/2;
+  for(const h of G.area.hides){ const hx=h.c*TILE+8; if(Math.abs(hx-cx)<14 && Math.abs(groundY(h.c) - (P.y+FORMS[P.form].h))<6) return { x:hx, def:h }; }
+  return null;
+}
+function nearestEnemy(range){
+  let best=null, bd=range;
+  for(const e of G.enemies){ if(!e||e.state==="down") continue; const d=Math.abs(e.x-(G.P.x+FORMS[G.P.form].w/2)); if(d<bd && Math.abs(e.y-(G.P.y+FORMS[G.P.form].h))<40){ bd=d; best=e; } }
+  return best;
+}
+
+/* ---------------- transformation ---------------- */
+function startMorph(to, dur){
+  const P=G.P;
+  P.morph = { from:P.form, to, t:0, dur, wild: !!P.rage };
+  P.hidden=null; P.breathing=false; P.crawl=false;
+}
+function tryMorph(){
+  const P=G.P, S=G.S;
+  if(!S.abilities.control){ toast("まだ、自分では姿を変えられない"); return; }
+  let to;
+  if(P.form==="H"){ to="X"; P.cycleTo="W"; }
+  else if(P.form==="W"){ to="X"; P.cycleTo="H"; }
+  else to = P.cycleTo;
+  if(!fitsForm(P,to,false) && !nudgeToFit(P,to)){ toast("狭くて姿を変えられない"); return; }
+  startMorph(to, MORPH_CTRL);
+}
+function startRage(why){
+  const P=G.P;
+  if(P.rage||P.morph) return;
+  if(!fitsForm(P,"X",false) && !nudgeToFit(P,"X")) return;      // no room to grow: wait
+  P.rage = { phase:"toX", t:0, why };
+  logEvent("rage", why);
+  startMorph("X", MORPH_WILD);
+}
+function endRage(){
+  const P=G.P, S=G.S; const why=P.rage.why; P.rage=null;
+  if(why==="moon_control" && !S.abilities.control){
+    S.abilities.control = true; logEvent("ability","control");
+    openDialog([ "月の光が、少しずつ遠のいていく。",
+      "荒れていた息を、ひとつずつ数えて整える。",
+      "…体の奥の獣が、手の内に戻ってきた。",
+      "【変身の制御】を覚えた（変身 で 人→人狼→狼／狼→人狼→人）。",
+      "ただし、満月の光の下では、今も抑えきれない。" ]);
+    return;
+  }
+  if(!S.flags.firstRageDone){
+    S.flags.firstRageDone = true;
+    openDialog([ "…気がつくと、四つ足で立っていた。",
+      "人の姿には、夜が明けるまで戻れそうにない。",
+      "（休み場で休むと、夜明けとともに人の姿に戻る）" ]);
+    return;
+  }
+  toast("暴走がおさまった");
+}
+function witnessMorph(){
+  // anyone with eyes who sees the change learns who Haru is
+  for(const e of G.enemies){ if(!e||!e.T.see||e.state==="down") continue;
+    if(canSee(e,true) && !G.S.flags["exposed:"+G.area.id]){
+      G.S.flags["exposed:"+G.area.id]=true; addRumor(RUMOR_MORPH,"変身を見られた"); G.S.record.found++;
+      logEvent("found","morph"); alertEnemy(e,"morph"); toast("変わるところを見られた！"); }
+  }
+}
+function checkMoon(){
+  const P=G.P; const cx=P.x+FORMS[P.form].w/2;
+  let inZone=null;
+  const feet=P.y+FORMS[P.form].h;
+  for(const m of G.area.moons){ if(cx>=m.c0*TILE && cx<=(m.c1+1)*TILE && (m.r===undefined || (P.onGround && Math.abs(feet-m.r*TILE)<3))) inZone=m; }
+  if(!inZone){ G.moonLock=false; return; }
+  if(G.moonLock || P.form==="X" || P.rage || P.morph) return;
+  G.moonLock = true;
+  let why = "moon";
+  if(inZone.control && !G.S.abilities.control) why="moon_control";
+  else if(inZone.id==="m_first" && !G.S.flags.firstMoon){ why="moon_first"; G.S.flags.firstMoon=true; }
+  toast("満月の光――");
+  startRage(why);
+}
+
+/* ---------------- abilities ---------------- */
+function doScent(){
+  const P=G.P; P.scentT = SCENT_T;
+  let found=false;
+  const cx=P.x+FORMS[P.form].w/2;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<G.area.w;c++) if(G.grid[r][c]==="h" && Math.abs(c*TILE-cx)<150) found=true;
+  if(found){
+    G.S.flags["rev:"+G.area.id]=true;
+    for(let r=0;r<ROWS;r++) for(let c=0;c<G.area.w;c++) if(G.grid[r][c]==="h") G.grid[r][c]="v";
+    toast("匂いの抜け道を見つけた"); logEvent("reveal", G.area.id);
+  } else toast("匂いの筋をたどる");
+}
+function doHowl(){
+  const P=G.P; if(P.howlCD>0){ toast("喉を休めないと"); return; }
+  P.howlCD = HOWL_CD;
+  // the answer tells the lay of the land
+  const cells = Math.ceil(G.area.w/30);
+  const arr = G.S.explore.cells[G.area.id] || (G.S.explore.cells[G.area.id]=[]);
+  for(let i=0;i<cells;i++) if(!arr.includes(i)) arr.push(i);
+  const cx=P.x+FORMS.W.w/2;
+  let rock=null; for(const h of G.area.howlRocks){ if(Math.abs(h.c*TILE+8-cx)<40) rock=h; }
+  G.fx.push({kind:"howl", x:cx, y:P.y, t:0});
+  if(rock){
+    for(const i of rock.targets){ const e=G.enemies[i]; if(e && e.state!=="down"){ e.state="distract"; e.t=8; e.dir=1; e.sus=0; } }
+    toast("遠吠えが岩に響いた。見張りが向こうを向いた"); logEvent("howl","rock");
+    return;
+  }
+  let heard=false;
+  for(const e of G.enemies){ if(!e||e.state==="down"||e.type==="dog") continue;
+    if(Math.abs(e.x-cx)<160){ heard=true; if(e.state!=="alert"){ e.state="sus"; e.t=3; e.lastX=cx; } } }
+  if(heard){ addRumor(RUMOR_HOWL,"遠吠えを聞かれた"); toast("遠吠えを聞かれた"); }
+  else toast("遠くから、返事が返ってきた");
+}
+function doAttack(){
+  const P=G.P, F=FORMS[P.form];
+  if(P.atkCD>0) return;
+  const cx=P.x+F.w/2;
+  if(P.form==="X"){
+    P.atk=0.3; P.atkCD=0.45;
+    const hx = P.facing>0 ? P.x+F.w : P.x-28;
+    for(const e of G.enemies){ if(!e||e.state==="down") continue;
+      if(e.x+e.T.w/2>hx && e.x-e.T.w/2<hx+28 && e.y>P.y && e.y-e.T.h<P.y+F.h) knockDown(e,"claw"); }
+    // break barricades within reach
+    const c0=Math.floor(hx/TILE), c1=Math.floor((hx+28)/TILE);
+    for(let c=c0;c<=c1;c++) for(let r=0;r<ROWS;r++) if(G.grid[r][c]==="B"){ breakBarricade(c); }
+    return;
+  }
+  if(P.form==="W"){
+    const dog = biteTarget();
+    if(!dog) return;
+    P.atk=0.25; P.atkCD=0.8; P.vx = P.facing*120;
+    knockDown(dog,"bite");
+  }
+}
+function biteTarget(){
+  const P=G.P; const cx=P.x+FORMS.W.w/2;
+  for(const e of G.enemies){ if(e && e.type==="dog" && e.state==="alert" && Math.abs(e.x-cx)<40 && Math.abs(e.y-(P.y+FORMS.W.h))<20) return e; }
+  return null;
+}
+function breakBarricade(c){
+  for(const cc of [c-1,c,c+1]) for(let r=0;r<ROWS;r++) if(tileAt(cc,r)==="B"){ G.grid[r][cc]="."; G.S.flags["brk:"+G.area.id+":"+cc]=true; }
+  G.fx.push({kind:"splinter", x:c*TILE+8, y:10*TILE, t:0});
+  toast("柵を打ち壊した"); logEvent("break", G.area.id);
+}
+function knockDown(e, how){
+  e.state="down"; e.down = e.type==="dog" ? 6 : 10;
+  const isHuman = e.type!=="dog";
+  if(isHuman){ G.S.record.harmedHumans++; addRumor(RUMOR_HARM,"人を傷つけた"); }
+  else G.S.record.harmedDogs++;
+  logEvent("harm", e.type+":"+how+":"+G.area.id+"#"+e.i);
+  G.fx.push({kind:"hit", x:e.x, y:e.y-e.T.h/2, t:0});
+}
+function hurt(n, why){
+  const P=G.P; if(P.inv>0) return;
+  P.hp -= n; P.inv = 1.2;
+  if(why) toast(why);
+  if(P.hp<=0) caught("力尽きた…");
+}
+function caught(msg){
+  G.S.record.caught++; logEvent("caught", msg);
+  G.mode="caught"; G.caughtT=2.2; G.caughtMsg=msg;
+}
+function respawnAtRest(){
+  const R = G.S.lastRest;
+  const keepRumor = G.S.rumor.value;
+  G.P = Object.assign(newPlayer("H"), {});
+  enterArea(R.area, AREAS.byId[R.area].rest.c, "rest");
+  G.P.hp = G.P.maxHp; G.P.fear=0;
+  G.morning = true; G.mode="play"; G.S.rumor.value = keepRumor;
+  toast("夜が明けた。人の姿に戻っている");
+}
+
+/* ---------------- interaction ---------------- */
+function nearC(c, rng){ const P=G.P; return Math.abs(c*TILE+8 - (P.x+FORMS[P.form].w/2)) < (rng||18); }
+function interact(){
+  const P=G.P, A=G.area, S=G.S;
+  if(A.rest && nearC(A.rest.c,20) && !P.hidden){ openRestMenu(); return; }
+  for(const n of A.npcs){ if(nearC(n.c,22)){ talkTo(n); return; } }
+  for(const d of A.doors){ if(nearC(d.c, d.visual?18:30)){ useDoor(d); return; } }
+  for(const it of A.items){ if(nearC(it.c,16) && S.flags[it.needFlag] && !S.flags["got:"+it.id]){
+      if(P.form!=="H"){ toast("口ではくわえて運べない"); return; }
+      S.flags["got:"+it.id]=true; toast(it.name+"を拾った"); return; } }
+  for(const p of A.pickups){ if(nearC(p.c,20)){ takePickup(p); return; } }
+}
+function useDoor(d){
+  const P=G.P, S=G.S;
+  if(d.exit){ const b=G.area.back; enterArea(b.area, b.c, "door"); return; }
+  if(P.form!=="H"){ toast(d.name+"。人の手でなければ開けられない"); return; }
+  if(d.need==="farmer" && !S.flags.farmer_ok){ openDialog(["木戸の番が、首を横に振った。","よそ者の子は通せない、という身振りだ。"]); return; }
+  if(d.need==="helped" && S.helped.length<1){ openDialog(["門の番は、腕を組んだまま動かない。","知らない子を、夜に川へ出すわけにはいかないらしい。"]); return; }
+  if(d.need==="speech" && !S.abilities.speech){ openDialog(["門番が何か言っている。","…言葉が、分からない。"]); return; }
+  if(d.to){ enterArea(d.to, 4, "door"); return; }
+  S.flags["door:"+d.id]=true;
+  for(let r=d.r0;r<=d.r1;r++){ setGrid(d.c,r,"."); setGrid(d.c+1,r,"."); }
+  const msg = d.need==="farmer" ? ["番の男が、木戸の閂を外してくれた。","「ばあさまの言ってた子か」…そんな顔をした。"]
+            : d.need==="helped" ? ["門の番が、渋々と門を開けた。","井戸の老人の話が、ここまで届いていたらしい。"]
+            : [d.name+"を開けた。"];
+  openDialog(msg);
+}
+function takePickup(p){
+  const P=G.P, S=G.S;
+  if(S.abilities[p.ab]) return;
+  if(p.form==="W" && P.form!=="W"){ toast(p.name+"。…狼の鼻でなければ分からない"); return; }
+  S.abilities[p.ab]=true; logEvent("ability", p.ab);
+  openDialog(p.text);
+}
+function checkTouches(){
+  const P=G.P, A=G.area, S=G.S;
+  for(const s of A.signs){ if(nearC(s.c,20) && !S.flags["sign:"+s.id]){ S.flags["sign:"+s.id]=true; openDialog(s.text); return; } }
+  for(const p of A.pickups){ if(nearC(p.c,14) && !S.abilities[p.ab] && (p.form==="any"||P.form===p.form)){ takePickup(p); return; } }
+  for(const z of A.ends){ const cx=P.x+FORMS[P.form].w/2; if(cx>=z.c0*TILE && cx<=(z.c1+1)*TILE && G.mode==="play"){ startEnding(); return; } }
+}
+function talkTo(n){
+  const P=G.P, S=G.S;
+  const human = P.form==="H";
+  switch(n.id){
+    case "farmer":
+      if(!human){ toast("おばあさんは、こちらに気づいていない"); return; }
+      if(S.flags.farmer_ok){ openDialog(["おばあさんが、にこにこと手を振った。"]); return; }
+      if(S.flags["got:sickle"]){
+        S.flags.farmer_ok=true; S.helped.push("farmer"); logEvent("help","farmer");
+        openDialog(["拾った鎌を差し出すと、おばあさんは何度も頭を下げた。",
+          S.abilities.speech ? "「ありがとうよ。木戸の番には、わしから言っておくからね」" : "おばあさんは木戸のほうを指さし、うなずいてみせた。",
+          "おばあさんが、木戸の番のところへ歩いていった。"]); return; }
+      if(S.flags.req_sickle){ openDialog(["おばあさんは、まだ草むらを探している。","（畑の奥の草むらを 調べる）"]); return; }
+      openDialog([ S.abilities.speech ? "「鎌をね、どこかに落としちまったんだよ」" : "おばあさんが、草むらを指さして何かを探す身振りをしている。…刃物の形を手で作った。",
+        { q:"どうする？", choices:[ {t:"頷く（引き受ける）", f:()=>{ S.flags.req_sickle=true; logEvent("request","sickle"); openDialog(["ハルが頷くと、おばあさんはほっとした顔をした。","（畑の奥の草むらを探そう）"]); }},
+                                  {t:"首を振る", f:()=>{ openDialog(["おばあさんは、肩を落として探しつづけた。"]); }} ]} ]);
+      return;
+    case "oldman":
+      if(!human){ toast("老人は井戸の縁で動けずにいる"); return; }
+      if(S.helped.includes("oldman")){ openDialog([ S.abilities.speech ? "「あの日のことは、村の誰も口にせん。英雄さまの名前だけが残った」" : "老人は、静かにうなずいた。"]); return; }
+      openDialog([ "老人が、井戸の縁につかまったまま立ち上がれずにいる。",
+        { q:"どうする？", choices:[ {t:"立ち去る", f:()=>{}},
+                                  {t:"手を貸す", f:()=>{ S.helped.push("oldman"); logEvent("help","oldman");
+              openDialog(["肩を貸すと、老人はゆっくり立ち上がった。", S.abilities.speech ? "「すまんな。…見ない顔だが、どこの子だね」" : "老人は、ハルの頭をなでて何か言った。"]); }} ]} ]);
+      return;
+    case "hermit":
+      if(!human){ openDialog(["老婆は、狼の姿のハルを見ても少しも驚かなかった。","手で、人の形を作ってみせる。――人の姿でおいで、と。"]); return; }
+      if(!S.abilities.speech){
+        S.abilities.speech=true; logEvent("ability","speech");
+        openDialog([ "老婆は、ハルの手を取って、ひとつずつ言葉を教えた。",
+          "山の言葉と、里の言葉。音は違っても、意味は同じだ。",
+          "【人の言葉】を覚えた（会話の中身が分かり、短い受け答えができる）。",
+          "「砦の犬は鼻がいい。匂いも気配も消す歩き方がいる」",
+          "「村の屋敷に、昔、山から下りた女がいる。訪ねてごらん」" ]); return; }
+      openDialog([ S.abilities.shadow ? "「その歩き方なら、砦の犬も気づかないよ」" : "「村の屋敷の女を、訪ねてごらん。門番には、言葉で話せばいい」" ]);
+      return;
+    case "trapped":
+      if(S.helped.includes("hunter")){ openDialog(["猟師は足を引きずって、山を下りていった。"]); return; }
+      if(!human){ toast("猟師が罠にかかっている。…狼の姿では近づけない"); return; }
+      openDialog([ "猟師が、自分の仕掛けた罠に足を挟まれている。",
+        { q:"どうする？", choices:[ {t:"そのままにする", f:()=>{}},
+                                  {t:"罠を外す", f:()=>{ S.helped.push("hunter"); logEvent("help","hunter");
+              openDialog(["罠を外すと、猟師は信じられないという顔でハルを見た。", S.abilities.speech ? "「…お前、どこから来た。いや、聞くまい。行け」" : "猟師は、黙って山のほうを指さした。"]); }} ]} ]);
+      return;
+    case "maid":
+      if(S.abilities.shadow){ openDialog(["「行きなさい。山は、あんたを待ってる」"]); return; }
+      S.abilities.shadow=true; logEvent("ability","shadow");
+      openDialog([ "古い女中は、ハルの目を見て、すぐに分かったようだった。",
+        "「あの日、英雄さまは、村に頼まれて山へ入った。頼んだのは村だ。決めたのも村だ」",
+        "「…私も、ずっと昔に山から下りた。山の民の歩き方を、教えてあげよう」",
+        "【影歩き】を覚えた（人と狼の姿で、歩いている間は匂いと足音が消える）。" ]);
+      return;
+  }
+}
+
+/* ---------------- rest, travel, menu ---------------- */
+function openRestMenu(){
+  const A=G.area, S=G.S;
+  const key = A.id+":"+A.rest.id;
+  if(!S.restsVisited.includes(key)) S.restsVisited.push(key);
+  const choices = [ {t:"休む（記録する）", f:()=>doRest()} ];
+  if(S.restsVisited.length>1) choices.push({t:"ほかの休み場へ移る", f:()=>openTravel()});
+  choices.push({t:"やめる", f:()=>{}});
+  openDialog([{ q:A.rest.name+"。", choices }]);
+}
+function doRest(){
+  const A=G.area, S=G.S, P=G.P;
+  S.lastRest = { area:A.id, id:A.rest.id };
+  P.hp = P.maxHp; P.fear = 0; P.rage=null; P.morph=null;
+  if(P.form!=="H" && fitsForm(P,"H",false)) changeForm(P,"H");
+  G.morning = true;
+  saveGame();
+  openDialog([ "体を丸めて、少し眠った。", "夜が明けて、人の姿に戻っている。", "（記録した）" ]);
+}
+function openTravel(){
+  const S=G.S;
+  const choices = S.restsVisited.filter(k=>k!==G.area.id+":"+G.area.rest.id).map(k=>{
+    const [aid] = k.split(":"); const A=AREAS.byId[aid];
+    return { t:A.name+"・"+A.rest.name, f:()=>{ enterArea(aid, A.rest.c, "rest"); G.morning=true; S.lastRest={area:aid,id:A.rest.id};
+      if(G.P.form!=="H" && fitsForm(G.P,"H",false)) changeForm(G.P,"H"); saveGame(); toast("夜の間に、山道を移った"); } };
+  });
+  choices.push({t:"やめる", f:()=>{}});
+  openDialog([{ q:"どこへ移る？", choices }]);
+}
+
+/* ---------------- enemies ---------------- */
+function canSee(e, ignoreHidden){
+  const P=G.P; if(!e.T.see || e.state==="down" || e.state==="flee") return false;
+  if(P.hidden && !ignoreHidden) return false;
+  const B=pBox(P); const px=B.x+B.w/2, py=B.y+B.h/2;
+  const ex=e.x, ey=e.y-e.T.eye;
+  const dx=px-ex, adx=Math.abs(dx);
+  if(dx*e.dir < -4) return false;
+  const range = e.def.range || e.T.range;
+  if(adx>range) return false;
+  // eyes look ahead and down more than up; a lookout on a tower cannot see right at its foot
+  const dyv = py-ey;
+  if(e.def.perch){ if(dyv > 40 + adx*0.9 || dyv < -(20 + adx*0.25)) return false; }
+  else if(dyv > 30 + adx*0.6 || dyv < -(24 + adx*0.25)) return false;
+  return lineClear(ex,ey,px,py);
+}
+function smellRange(){
+  const P=G.P, S=G.S;
+  let r = SMELL_R;
+  if(P.form==="X") return 110;
+  if(S.abilities.shadow) r = 0;          // 影歩き: no scent while on the move (human and wolf)
+  if(P.hidden) r = Math.min(r, 40);
+  if(P.breathing) r *= P.hidden ? 0 : 0.25;
+  return r;
+}
+function hostile(e){
+  // who will lay hands on Haru in this form (the werewolf is never caught; dogs bite anything)
+  const P=G.P, S=G.S;
+  if(P.form==="X") return false;
+  if(e.type==="dog") return true;
+  if(P.form==="W") return true;
+  if(e.type==="villager") return !!S.flags["exposed:"+G.area.id];
+  if(e.type==="hunter") return !S.abilities.speech;
+  return true; // fort
+}
+function alertEnemy(e, why){
+  if(e.state==="down") return;
+  const P=G.P;
+  const wasAlert = e.state==="alert";
+  e.state = "alert"; e.lost=0; e.lastX = P.x;
+  if(!wasAlert && !e.alerted){
+    e.alerted = true;
+    if(why!=="morph"){
+      if(P.form==="X") addRumor(RUMOR_X,"人狼を見られた");
+      else if(P.form==="W") addRumor(RUMOR_W, e.type==="dog"?"猟犬に嗅ぎつけられた":"狼の姿を見られた");
+      else if(G.S.flags["exposed:"+G.area.id]) addRumor(RUMOR_EXPOSED_H,"正体を知る者に見られた");
+      G.S.record.found++; logEvent("found", e.type+":"+P.form);
+    }
+  }
+  // shouts and barks spread the alarm
+  for(const o of G.enemies){ if(!o||o===e||o.state==="down"||o.state==="alert") continue;
+    const reach = e.type==="dog" ? 220 : 160;
+    if(Math.abs(o.x-e.x)<reach && (e.type!=="dog" || o.type!=="dog")){ o.state="alert"; o.lost=0; o.lastX=P.x; } }
+}
+function updateEnemies(dt){
+  const P=G.P, S=G.S;
+  const PB=pBox(P), pcx=PB.x+PB.w/2;
+  for(const e of G.enemies){
+    if(!e) continue;
+    e.cd=Math.max(0,e.cd-dt);
+    if(e.state==="down"){ e.down-=dt; if(e.down<=0){ e.state="sus"; e.t=3; e.lastX=e.x; } continue; }
+    const T=e.T;
+    // ---- perception ----
+    let sees=false, smells=false, threat=0;
+    if(T.see && canSee(e)){
+      sees=true;
+      if(P.form==="X") threat=99;
+      else if(P.form==="W") threat = e.type==="villager" ? 2.8 : 2.5;
+      else { // human child
+        if(S.flags["exposed:"+G.area.id]) threat=1.2;
+        else if(e.type==="fort") threat=0.55;
+        else if(e.type==="hunter" && !S.abilities.speech) threat=0.4;
+      }
+    }
+    if(T.smell){
+      const r=smellRange();
+      if(Math.abs(e.x-pcx)<r && Math.abs(e.y-(PB.y+PB.h))<48){ smells=true; threat = P.form==="X" ? 99 : e.def.chain ? 3.0 : 1.2; } // kennel dogs are the keenest
+    }
+    // noise draws attention
+    if(!sees && !smells && P.noise>0 && Math.abs(e.x-pcx)<P.noise && Math.abs(e.y-(PB.y+PB.h))<60 && (e.state==="patrol"||e.state==="search")){
+      e.state="sus"; e.t=2.5; e.lastX=pcx;
+    }
+    if(e.state==="distract"){ e.t-=dt; if(e.t<=0){ e.state="patrol"; } threat = threat>=99 ? threat : 0; if(threat<99){ sees=false; smells=false; } }
+    if(threat>0 && e.state!=="alert" && e.state!=="flee"){
+      e.sus += threat*dt;
+      if(e.sus>=1 || threat>=99){ e.sus=1;
+        alertEnemy(e,"seen");
+        if(P.form==="X" && e.type==="villager"){ e.state="flee"; e.t=4; }
+      } else if(e.state==="patrol"){ e.state="sus"; e.t=2; e.lastX=pcx; }
+    } else if(threat===0) e.sus=Math.max(0,e.sus-dt*0.5);
+    // ---- behaviour ----
+    let vx=0;
+    const chained = e.def.chain, perch=!!e.def.perch;
+    if(e.state==="patrol"){
+      if(perch || e.x1===e.x2){
+        if(e.def.turn){ e.turnT=(e.turnT||0)+dt; if(e.turnT>=e.def.turn){ e.turnT=0; e.dir*=-1; } }  // a lookout looks both ways
+        else e.dir = e.def.dir||e.dir; }
+      else{
+        if(e.pause>0){ e.pause-=dt; }
+        else { if((e.dir>0 && e.x>=e.x2)||(e.dir<0 && e.x<=e.x1)){ e.dir*=-1; e.pause=1.0; } else vx = e.dir*T.spd; }
+      }
+    } else if(e.state==="sus"){
+      e.t-=dt; const d=e.lastX-e.x;
+      if(!perch && Math.abs(d)>6){ e.dir=Math.sign(d); vx=e.dir*T.spd*0.8; } else if(perch) e.dir=Math.sign(d)||e.dir;
+      if(e.t<=0){ e.state="patrol"; e.sus=0; }
+    } else if(e.state==="alert"){
+      const still = sees||smells;
+      if(!hostile(e) && P.form!=="X"){ e.state="search"; e.t=2; e.lastX=pcx; }
+      if(still){ e.lost=0; e.lastX=pcx; } else e.lost+=dt;
+      const d=e.lastX-e.x; e.dir=Math.sign(d)||e.dir;
+      const keepAway = (P.form==="X" && e.type!=="hunter" && e.type!=="fort");
+      if(!perch){
+        if(keepAway){ if(Math.abs(d)<70) vx=-e.dir*T.chase*0.8; }
+        else if(T.bow && P.form!=="H" && Math.abs(d)>50 && still) vx=0;
+        else vx = e.dir*T.chase;
+      }
+      if(T.bow && still && P.form!=="H" && e.cd<=0 && Math.abs(d)>30){ shootArrow(e); e.cd=1.6; }
+      if(T.spear && still && Math.abs(d)<30 && Math.abs(e.y-(PB.y+PB.h))<24 && e.cd<=0){ e.cd=1.2; e.atk=0.25; if(!P.hidden) hurt(2,"槍に突かれた"); }
+      if(e.lost>2.5){ e.state="search"; e.t=3; }
+    } else if(e.state==="search"){
+      e.t-=dt; const d=e.lastX-e.x;
+      if(!perch && Math.abs(d)>6) vx=Math.sign(d)*T.spd; else { if(Math.floor(e.t*2)%2===0) e.dir=1; else e.dir=-1; }
+      if(e.t<=0){ e.state="patrol"; e.sus=0; }
+    } else if(e.state==="flee"){
+      e.t-=dt; e.dir = Math.sign(e.x-pcx)||1; vx = e.dir*110; if(e.t<=0){ e.state="search"; e.t=2; e.lastX=e.x; }
+      if(perch) vx=0;
+    } else if(e.state==="distract"){
+      if(!perch && e.x<e.x2) vx=T.spd; e.dir=1;
+    }
+    if(vx!==0) e.dir = vx>0?1:-1;
+    // move, staying on ground and inside the patrol world
+    if(vx!==0 && !perch){
+      let nx = e.x + vx*dt;
+      if(chained) nx = clamp(nx, e.x1-12, e.x2+12);
+      const c=Math.floor((nx + Math.sign(vx)*e.T.w/2)/TILE);
+      const footRow=Math.floor((e.y+1)/TILE), bodyRow=Math.floor((e.y-4)/TILE);
+      const blocked = isSolid(tileAt(c,bodyRow)) || isSolid(tileAt(c,Math.floor((e.y-e.T.h+2)/TILE)));
+      const floor = tileAt(c,footRow);
+      if(!blocked && (isSolid(floor)||floor==="=")) e.x = nx;
+    }
+    // ---- contact: capture ----
+    if(e.state==="alert" && hostile(e) && !P.inv && !(P.hidden && e.type!=="dog") && Math.abs(e.x-pcx) < (e.T.w+PB.w)/2+2 && Math.abs(e.y-(PB.y+PB.h))<20 && !P.morph){
+      if(e.type==="dog"){ hurt(1,"猟犬に噛まれた"); P.vx = (pcx>e.x?1:-1)*160; P.vy=-180; }
+      else { caught(P.form==="H" ? "つかまった…" : "捕らえられた…"); return; }
+    }
+  }
+}
+function shootArrow(e){
+  const P=G.P, B=pBox(P);
+  const ex=e.x+e.dir*6, ey=e.y-e.T.eye;
+  const tx=B.x+B.w/2, ty=B.y+B.h/2;
+  const d=Math.hypot(tx-ex,ty-ey)||1, sp=260;
+  G.arrows.push({ x:ex, y:ey, vx:(tx-ex)/d*sp, vy:(ty-ey)/d*sp - 30, t:0 });
+}
+function updateArrows(dt){
+  const P=G.P, B=pBox(P);
+  for(const a of G.arrows){
+    a.t+=dt; a.vy+=200*dt; a.x+=a.vx*dt; a.y+=a.vy*dt;
+    if(isSolid(tileAt(Math.floor(a.x/TILE),Math.floor(a.y/TILE)))) a.dead=true;
+    if(!P.hidden && a.x>B.x && a.x<B.x+B.w && a.y>B.y && a.y<B.y+B.h){ a.dead=true; hurt(1,"矢が当たった"); }
+    if(a.t>3) a.dead=true;
+  }
+  G.arrows = G.arrows.filter(a=>!a.dead);
+}
+
+/* ---------------- world flow ---------------- */
+function checkEdges(){
+  const P=G.P, A=G.area, F=FORMS[P.form];
+  if(A.sub) return;
+  if(P.x + F.w > A.w*TILE + 2 && A.index < AREAS.list.length-1){
+    const N=AREAS.list[A.index+1]; enterArea(N.id, 2, "fromLeft"); return; }
+  if(P.x < -2 && A.index>0){
+    const N=AREAS.list[A.index-1]; enterArea(N.id, N.w-3, "fromRight"); }
+}
+function markExplore(){
+  const A=G.area; if(!A || A.sub) return;
+  const cell = Math.floor((G.P.x)/(30*TILE));
+  const arr = G.S.explore.cells[A.id] || (G.S.explore.cells[A.id]=[]);
+  if(!arr.includes(cell)) arr.push(cell);
+  // gates in view get pinned automatically (GDD 13.3)
+  const c0=Math.floor(G.cam.x/TILE), c1=c0+Math.ceil(VW/TILE);
+  for(const g of gatesOf(A)) if(g.c>=c0 && g.c<=c1) G.S.explore.gatesSeen[A.id+":"+g.c] = g.icon;
+}
+function gatesOf(A){
+  if(A._gates) return A._gates;
+  const out = A.gates.slice();
+  for(const d of A.doors){ if(d.exit) continue; out.push({ c:d.c, icon: d.need==="speech"?"言":"人" }); }
+  for(const m of A.moons) out.push({ c:m.c0, icon:"月" });
+  // hidden passages and crawl gaps, found from the grid
+  let inH=false, inCrawl=false, inB=false;
+  for(let c=0;c<A.w;c++){
+    let h=false; for(let r=0;r<ROWS;r++) if(A.grid[r][c]==="h") h=true;
+    if(h && !inH) out.push({c, icon:"匂"}); inH=h;
+    const crawl = !isSolid(A.grid[13][c]) && isSolid(A.grid[12][c]) && isSolid(A.grid[14][c]) && A.grid[12][c]!=="h";
+    if(crawl && !inCrawl) out.push({c, icon:"獣"}); inCrawl=crawl;
+    let b=false; for(let r=0;r<ROWS;r++) if(A.grid[r][c]==="B") b=true;
+    if(b && !inB) out.push({c, icon:"爪"}); inB=b;
+  }
+  A._gates = out; return out;
+}
+
+/* ---------------- endings (provisional) ---------------- */
+function startEnding(){
+  const S=G.S, R=S.record;
+  S.meta.cleared = true; logEvent("ending","");
+  let title, lines;
+  if(R.harmedHumans>0 || S.rumor.max>=80){
+    title="化け物の話";
+    lines=["村では今も、山から下りてきた化け物の話が語られている。","子どもたちは、満月の夜には外に出るなと言い聞かされる。","ハルは向こうの山で、仲間の遠吠えを聞いている。"];
+  } else if(S.helped.length>=2 && R.found<=5){
+    title="山へ帰った子";
+    const deeds = { farmer:"鎌を拾ってくれた子", oldman:"肩を貸してくれた子", hunter:"罠を外してくれた子" };
+    const told = S.helped.map(h=>deeds[h]).filter(Boolean).slice(0,2).join("、");
+    lines=["村には、ひとつの話が残った。", told+"が、ある朝、山へ帰っていった、と。","誰も、それが狼の子だったとは言わない。"];
+  } else {
+    title="森の子の噂";
+    lines=["狼を見た、という者がいた。子どもを見た、という者もいた。","話はかみ合わないまま、やがて冬が来て、誰も口にしなくなった。","ハルは向こうの山で、春を待っている。"];
+  }
+  saveGame();
+  G.mode="ending";
+  G.ending={ title, lines, stats:[
+    "見つかった回数："+R.found, "捕まった回数："+R.caught,
+    "傷つけた人："+R.harmedHumans+"　追い払った犬："+R.harmedDogs,
+    "助けた相手："+(S.helped.length? S.helped.map(h=>({farmer:"畑のおばあさん",oldman:"井戸の老人",hunter:"罠の猟師"}[h]||h)).join("、"):"なし"),
+    "噂の高さ（最大）："+Math.round(S.rumor.max) ] };
+  showEnding();
+}
+
+/* ---------------- main step ---------------- */
+function gameStep(dt){
+  if(!G) return;
+  if(G.mode==="caught"){ G.caughtT-=dt; if(G.caughtT<=0) respawnAtRest(); clearPress(); return; }
+  if(G.mode!=="play" || G.dialog || G.mapOpen || G.menuOpen){ clearPress(); return; }
+  G.time += dt; G.S.meta.playtimeSec += dt;
+  updatePlayer(dt);
+  if(G.mode!=="play"){ clearPress(); return; }
+  updateEnemies(dt);
+  updateArrows(dt);
+  for(const f of G.fx) f.t+=dt; G.fx=G.fx.filter(f=>f.t<1.2);
+  for(const t of G.toasts) t.t-=dt; G.toasts=G.toasts.filter(t=>t.t>0);
+  if(G.banner){ G.banner.t-=dt; if(G.banner.t<=0) G.banner=null; }
+  checkEdges();
+  // camera with dead zone and damping (GDD 12.1)
+  const P=G.P, F=FORMS[P.form];
+  const target = clamp(P.x + F.w/2 - VW/2 + P.facing*30, 0, G.area.w*TILE - VW);
+  G.cam.x += (target - G.cam.x) * Math.min(1, dt*5);
+  markExplore();
+  clearPress();
+}
+function clearPress(){ for(const k in PRESS) delete PRESS[k]; }
+function toast(text){ if(!G) return; if(G.toasts.length && G.toasts[G.toasts.length-1].text===text) { G.toasts[G.toasts.length-1].t=2.2; return; } G.toasts.push({text, t:2.2}); if(G.toasts.length>3) G.toasts.shift(); }
+
+/* ================= THE WOLF — screens, drawing, input UI ================= */
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+let gameShown = false;
+
+/* ---------------- placeholder sprites (until the video-cut sheets arrive) ---------------- */
+const PAL = { fur:"#8a7a66", furD:"#5e5244", chest:"#e6ddc8", eye:"#f0b43c", skin:"#e2c3a0", hair:"#7a6a58",
+  shirt:"#d9cfb4", pants:"#2e3f6b", wrap:"#b8ad98" };
+function rect(x,y,w,h,c){ ctx.fillStyle=c; ctx.fillRect(Math.round(x),Math.round(y),w,h); }
+function drawHuman(x,y,f,t,moving,P){ // x = center, y = feet
+  const sw = moving ? Math.sin(t*12)*3 : 0;
+  ctx.save(); ctx.translate(Math.round(x),Math.round(y)); ctx.scale(f,1);
+  rect(-3+sw*0.5,-9,3,9,PAL.pants); rect(0-sw*0.5,-9,3,9,PAL.pants);         // legs
+  rect(-3+sw*0.5,-2,3,2,PAL.wrap); rect(0-sw*0.5,-2,3,2,PAL.wrap);
+  rect(-4,-17,8,9,PAL.shirt);                                                // body
+  rect(-5,-16,2,6,PAL.shirt); rect(3,-16,2,6,PAL.shirt);
+  rect(-5,-26,10,10,PAL.skin); rect(-5,-27,10,4,PAL.hair); rect(-6,-26,2,5,PAL.hair); // head (4-heads tall)
+  rect(2,-22,2,2,"#2a2018");
+  ctx.restore();
+}
+function drawWolf(x,y,f,t,moving,crawl){
+  const sw = moving ? Math.sin(t*16)*2.5 : 0;
+  const lift = crawl ? 6 : 0;
+  ctx.save(); ctx.translate(Math.round(x),Math.round(y)); ctx.scale(f,1);
+  rect(-8+sw,-6+lift*0.3,3,6-lift*0.3,PAL.furD); rect(5-sw,-6+lift*0.3,3,6-lift*0.3,PAL.furD);   // legs
+  rect(-10,-14+lift,19,8,PAL.fur);                                    // body
+  rect(3,-11+lift,6,4,PAL.chest);
+  rect(6,-19+lift,7,7,PAL.fur); rect(12,-15+lift,3,3,PAL.fur);        // head + snout
+  rect(7,-22+lift,2,3,PAL.furD); rect(10,-22+lift,2,3,PAL.furD);      // ears
+  rect(10,-17+lift,1,1,PAL.eye);
+  rect(-14,-15+lift+(moving?Math.sin(t*10):0),5,3,PAL.furD);          // tail
+  ctx.restore();
+}
+function drawWere(x,y,f,t,moving,atk){
+  const sw = moving ? Math.sin(t*10)*3 : 0;
+  ctx.save(); ctx.translate(Math.round(x),Math.round(y)); ctx.scale(f,1);
+  rect(-5+sw*0.5,-12,4,12,PAL.furD); rect(1-sw*0.5,-12,4,12,PAL.furD);
+  rect(-5,-14,10,4,PAL.pants);                       // torn trousers
+  rect(-7,-26,14,13,PAL.fur); rect(-2,-24,7,8,PAL.chest);
+  const ax = atk>0 ? 10 : 6;
+  rect(ax-2,-24,4,10,PAL.fur); rect(ax+1,-16,3,3,"#e8e0d0");  // arm + claws
+  rect(-9,-24,4,10,PAL.fur);
+  rect(-4,-34,10,9,PAL.fur); rect(5,-30,4,4,PAL.fur);        // head, snout
+  rect(-3,-37,2,4,PAL.furD); rect(2,-37,2,4,PAL.furD);
+  rect(3,-31,2,1,PAL.eye);
+  ctx.restore();
+}
+function drawEnemy(e){
+  const x=e.x, y=e.y, f=e.dir;
+  ctx.save(); ctx.translate(Math.round(x),Math.round(y));
+  if(e.state==="down"){ ctx.rotate(f*Math.PI/2*0.9); ctx.globalAlpha=0.7; }
+  ctx.scale(f,1);
+  const mv = e.state!=="patrol" || e.pause<=0;
+  const sw = mv ? Math.sin(G.time*10+e.i)*2 : 0;
+  if(e.type==="dog"){
+    rect(-8+sw,-5,3,5,"#3a2a1c"); rect(5-sw,-5,3,5,"#3a2a1c");
+    rect(-10,-12,19,8,"#6b4a2c"); rect(6,-16,7,6,"#6b4a2c"); rect(12,-13,3,3,"#4a3220");
+    rect(7,-18,3,3,"#3a2a1c"); rect(-2,-12,2,2,"#c03020"); // collar
+  } else {
+    const coat = e.type==="villager" ? "#6d7a5a" : e.type==="hunter" ? "#7a5a3a" : "#5a4636";
+    rect(-3+sw*0.5,-10,3,10,"#2b2a30"); rect(0-sw*0.5,-10,3,10,"#2b2a30");
+    rect(-5,-20,10,11,coat);
+    rect(-4,-28,8,8,"#d8b898"); rect(-4,-29,8,2, e.type==="fort"?"#8a8a90":"#ddd8c8");
+    rect(1,-25,2,1,"#201810");
+    if(e.type==="villager"){ rect(5,-18,2,6,"#3a2c20"); rect(5,-13,4,4,"#f0c060"); }   // lantern
+    if(e.type==="hunter"){ rect(-7,-26,2,16,"#5a3a20"); }                             // bow
+    if(e.type==="fort"){ rect(5,-34,2,30,"#7a6a50"); rect(5,-37,2,4,"#c8c8d0"); }      // spear
+  }
+  ctx.restore();
+  // state marks
+  if(e.state==="alert") text("!", x, y-e.T.h-10, "#ff5040", 12, "center");
+  else if(e.state==="sus"||e.state==="search") text("?", x, y-e.T.h-10, "#ffc040", 12, "center");
+  else if(e.state==="distract") text("…", x, y-e.T.h-10, "#a0b0d0", 10, "center");
+}
+function drawCone(e){
+  if(!e.T.see || e.state==="down" || e.state==="flee") return;
+  const range = e.def.range || e.T.range;
+  const ex=e.x, ey=e.y-e.T.eye;
+  const col = e.state==="alert" ? "rgba(255,70,50,0.13)" : e.state==="sus"||e.state==="search" ? "rgba(255,190,60,0.12)" : "rgba(255,230,150,0.08)";
+  // the same shape the detection uses: looks ahead and down more than up
+  const up = e.def.perch ? 20+range*0.25 : 24+range*0.25, down = e.def.perch ? 40+range*0.9 : 30+range*0.6;
+  ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(ex,ey);
+  ctx.lineTo(ex+e.dir*range, ey-up); ctx.lineTo(ex+e.dir*range, ey+down); ctx.closePath(); ctx.fill();
+}
+function text(s,x,y,col,size,align){
+  ctx.fillStyle=col; ctx.font=(size||8)+"px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif";
+  ctx.textAlign=align||"left"; ctx.textBaseline="middle"; ctx.fillText(s,x,y);
+}
+
+/* ---------------- background ---------------- */
+function drawBackground(){
+  const A=G.area;
+  let id = A.bg;
+  const P=G.P; const cx=P.x+FORMS[P.form].w/2;
+  const inMoon = A.moons.some(m=>cx>=m.c0*TILE-40 && cx<=(m.c1+1)*TILE+40);
+  if(G.morning && A.bgDay) id=A.bgDay; else if(inMoon && A.bgMoon) id=A.bgMoon;
+  const img = bgImage(id);
+  if(img){
+    const h=VH, w=Math.round(img.width*VH/img.height);
+    const off = G.cam.x*0.2;
+    const i0 = Math.floor(off/w);
+    for(let i=i0;i<=i0+2;i++){
+      const x = i*w - off;
+      if(x>VW) break;
+      if(i%2!==0){ ctx.save(); ctx.translate(x+w,0); ctx.scale(-1,1); ctx.drawImage(img,0,0,w,h); ctx.restore(); }
+      else ctx.drawImage(img,x,0,w,h);
+    }
+  } else {
+    const g=ctx.createLinearGradient(0,0,0,VH); g.addColorStop(0,"#070b22"); g.addColorStop(1,"#18224a");
+    ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
+    for(let i=0;i<40;i++){ const sx=(i*97 - G.cam.x*0.05)%VW, sy=(i*53)%140; rect((sx+VW)%VW, sy, 1,1,"#c8d4ff"); }
+    if(A.moonNight){ ctx.fillStyle="#e8e4c8"; ctx.beginPath(); ctx.arc(380,60,24,0,7); ctx.fill(); }
+  }
+  if(G.morning && !(A.bgDay && bgImage(A.bgDay))){ ctx.fillStyle="rgba(255,190,140,0.13)"; ctx.fillRect(0,0,VW,VH); }
+  // mid layer: placeholder silhouettes until the 中景 sheets arrive
+  drawMid(A);
+}
+function hash(n){ n = (n<<13)^n; return ((n*(n*n*15731+789221)+1376312589)&0x7fffffff)/0x7fffffff; }
+function drawMid(A){
+  const off=G.cam.x*0.5, seed=A.id.charCodeAt(2)*31+A.id.charCodeAt(1);
+  const base=VH-46;
+  ctx.fillStyle = "rgba(8,12,30,0.55)";
+  const step=36;
+  const i0=Math.floor(off/step)-1;
+  for(let i=i0;i<i0+VW/step+3;i++){
+    const r=hash(i*7+seed), x=i*step-off;
+    const tone=A.tone;
+    if(tone==="field"||tone==="village"){
+      if(r<0.45){ const w=28+r*30, h=18+r*20; ctx.fillRect(x,base-h,w,h+46); ctx.beginPath(); ctx.moveTo(x-4,base-h); ctx.lineTo(x+w/2,base-h-14); ctx.lineTo(x+w+4,base-h); ctx.fill(); }
+    } else if(tone==="marsh"||tone==="river"){
+      for(let k=0;k<5;k++){ const rx=x+k*7, rh=20+hash(i*13+k)*26; ctx.fillRect(rx,base+20-rh,2,rh+30); }
+    } else if(tone==="fort"){
+      for(let k=0;k<6;k++) ctx.fillRect(x+k*6, base-30-(k%2)*4, 5, 76);
+    } else if(tone==="interior"){
+      ctx.fillRect(x,40,3,VH);
+    } else {
+      if(r<0.7){ const h=40+r*60; ctx.beginPath(); ctx.moveTo(x,base+46); ctx.lineTo(x+10,base-h); ctx.lineTo(x+20,base+46); ctx.fill(); }
+    }
+  }
+}
+
+/* ---------------- tiles & world objects ---------------- */
+function drawTiles(){
+  const A=G.area, c0=Math.max(0,Math.floor(G.cam.x/TILE)), c1=Math.min(A.w-1,c0+Math.ceil(VW/TILE)+1);
+  const ox=-G.cam.x, oy=-G.cam.y;
+  for(let r=0;r<ROWS;r++) for(let c=c0;c<=c1;c++){
+    const t=G.grid[r][c]; if(t===".") continue;
+    const x=c*TILE+ox, y=r*TILE+oy;
+    const topOpen = r>0 && !isSolid(G.grid[r-1][c]) && G.grid[r-1][c]!=="=";
+    if(t==="#"||t==="h"){
+      rect(x,y,TILE,TILE,"#141a30");
+      if(topOpen) { rect(x,y,TILE,3,"#2c4a4a"); rect(x,y+3,TILE,1,"#1c2c38"); }
+      else if((c+r)%3===0) rect(x+5,y+6,2,2,"#1c2340");
+      if(t==="h" && G.P.scentT>0){ ctx.strokeStyle="rgba(240,200,120,"+(0.5+0.3*Math.sin(G.time*6))+")"; ctx.strokeRect(x+1,y+1,TILE-2,TILE-2); }
+    } else if(t==="v"){
+      rect(x,y,TILE,TILE,"#0a0d1a"); rect(x,y,TILE,2,"#1d2440");
+    } else if(t==="C"){
+      rect(x,y,TILE,TILE,"#2a3048"); rect(x+3,y+2,1,10,"#5a6488"); rect(x+7,y+4,1,9,"#5a6488"); rect(x+11,y+1,1,10,"#5a6488");
+    } else if(t==="="){
+      rect(x,y,TILE,4,"#6a4a2e"); rect(x,y+4,TILE,1,"#3a2818");
+    } else if(t==="B"){
+      rect(x+1,y,6,TILE,"#5c4128"); rect(x+9,y,6,TILE,"#5c4128"); rect(x,y+6,TILE,2,"#3a2816");
+    } else if(t==="D"){
+      rect(x,y,TILE,TILE,"#4c3a26"); rect(x+2,y+2,TILE-4,TILE-4,"#5e4830"); if(c%2===0) rect(x+TILE-3,y+7,2,2,"#c8a050");
+    } else if(t==="w"){
+      rect(x,y,TILE,TILE,"#122a5a"); rect(x+((G.time*20+c*5)%TILE),y+(r===15?1:6),5,1,"#3a6ab0");
+    }
+  }
+  // moon light shafts
+  for(const m of A.moons){
+    const x=m.c0*TILE+ox, w=(m.c1-m.c0+1)*TILE, y1=(m.r!==undefined?m.r:GROUND)*TILE+oy;
+    const g=ctx.createLinearGradient(0,0,0,y1); g.addColorStop(0,"rgba(220,230,255,0.02)"); g.addColorStop(1,"rgba(220,230,255,0.22)");
+    ctx.fillStyle=g; ctx.fillRect(x,0,w,y1);
+  }
+}
+function drawObjectsBack(){
+  const A=G.area, ox=-G.cam.x, oy=-G.cam.y, S=G.S;
+  if(A.rest){ const x=A.rest.c*TILE+8+ox, y=groundY(A.rest.c)+oy;
+    if(A.rest.nest){ ctx.fillStyle="#05060c"; ctx.beginPath(); ctx.ellipse(x,y,16,12,0,Math.PI,0); ctx.fill(); }
+    else { rect(x-8,y-3,16,3,"#3a2c22"); rect(x-3,y-6,6,3,"#c06030"); rect(x-1,y-8,2,2,"#f0b040"); }
+    if(nearC(A.rest.c,20)) text("調べる：休む", x, y-30, "#e8e0c0", 8, "center"); }
+  for(const d of A.doors){ if(!d.visual) continue; const x=d.c*TILE+ox, y=groundY(d.c)+oy;
+    rect(x-6,y-44,30,4,"#3a2a1a"); rect(x-4,y-40,4,40,"#3a2a1a"); rect(x+16,y-40,4,40,"#3a2a1a"); rect(x,y-36,16,36,"#22160c");
+    if(nearC(d.c,20)) text(d.name, x+8, y-52, "#e8e0c0", 8, "center"); }
+  for(const h of A.howlRocks){ const x=h.c*TILE+8+ox, y=groundY(h.c)+oy; rect(x-9,y-12,18,12,"#3c4258"); rect(x-5,y-16,10,4,"#3c4258"); }
+  for(const p of A.pickups){ if(S.abilities[p.ab]) continue; const x=p.c*TILE+8+ox, y=groundY(p.c)+oy;
+    rect(x-7,y-8,14,8,"#4a5270"); const a=0.5+0.5*Math.sin(G.time*4); ctx.fillStyle="rgba(250,230,160,"+a+")"; ctx.fillRect(x-1,y-14,2,2); }
+  for(const it of A.items){ if(!S.flags[it.needFlag]||S.flags["got:"+it.id]) continue; const x=it.c*TILE+8+ox, y=groundY(it.c)+oy;
+    const a=0.5+0.5*Math.sin(G.time*5); ctx.fillStyle="rgba(230,230,255,"+a+")"; ctx.fillRect(x-3,y-4,6,2); }
+  for(const n of A.npcs){ const x=n.c*TILE+8+ox, y=groundY(n.c)+oy;
+    if(n.id==="trapped" && S.helped.includes("hunter")) continue;
+    const body = {oldwoman:"#8a7060", oldman:"#6a6a70", hermit:"#4a5a48", hunter:"#7a5a3a", maid:"#5a4a6a"}[n.kind]||"#777";
+    rect(x-3,y-10,6,10,"#2b2a30"); rect(x-5,y-20,10,11,body); rect(x-4,y-28,8,8,"#d8b898"); rect(x-4,y-29,8,3, n.kind==="oldwoman"||n.kind==="oldman"?"#d0d0d0":"#3a3028");
+    if(n.id==="trapped") rect(x-8,y-3,16,3,"#9a9aa0");
+    if(nearC(n.c,22)) text("調べる："+n.name, x, y-36, "#e8e0c0", 8, "center"); }
+  for(const dc of A.decor){ const x=dc.c*TILE+ox, y=groundY(dc.c)+oy;
+    if(dc.kind==="thicket"){ ctx.fillStyle="#13302a"; ctx.beginPath(); ctx.arc(x+8,y-10,12,0,7); ctx.fill(); }
+    if(dc.kind==="ropeL"||dc.kind==="ropeR"){ rect(x+4,y-20,2,20,"#6a5030"); ctx.strokeStyle="#6a5030"; ctx.beginPath(); ctx.moveTo(x+5,y-18); ctx.lineTo(x+(dc.kind==="ropeL"?30:-20),y+30); ctx.stroke(); } }
+  // scent trails
+  if(G.P.scentT>0){ for(const s of A.scents){ for(let c=s.c0;c<=s.c1;c+=2){ const x=c*TILE+8+ox+Math.sin(c)*3, y=s.r*TILE+12+oy;
+      ctx.fillStyle="rgba(240,200,120,"+(0.35+0.25*Math.sin(G.time*5+c))+")"; ctx.fillRect(x,y,2,2); } }
+    for(const it of A.items){ if(!S.flags["got:"+it.id]){ const x=it.c*TILE+8+ox, y=groundY(it.c)+oy; ctx.strokeStyle="rgba(240,200,120,0.7)"; ctx.strokeRect(x-6,y-8,12,8); } } }
+}
+const HIDE_DRAW = {
+  bush:(x,y)=>{ ctx.fillStyle="#173a2e"; ctx.beginPath(); ctx.arc(x-6,y-10,10,0,7); ctx.arc(x+6,y-11,11,0,7); ctx.arc(x,y-18,9,0,7); ctx.fill(); },
+  rock:(x,y)=>{ ctx.fillStyle="#353b52"; ctx.beginPath(); ctx.moveTo(x-15,y); ctx.lineTo(x-10,y-20); ctx.lineTo(x+6,y-24); ctx.lineTo(x+15,y); ctx.fill(); },
+  straw:(x,y)=>{ ctx.fillStyle="#7a6630"; ctx.beginPath(); ctx.moveTo(x-14,y); ctx.lineTo(x,y-26); ctx.lineTo(x+14,y); ctx.fill(); rect(x-12,y-8,24,2,"#5a4a20"); },
+  barrel:(x,y)=>{ rect(x-10,y-24,20,24,"#5a3e24"); rect(x-10,y-20,20,2,"#2a2018"); rect(x-10,y-6,20,2,"#2a2018"); },
+  wood:(x,y)=>{ for(let k=0;k<4;k++) rect(x-14,y-6-k*6,28,6,k%2?"#5a4028":"#4a3420"); },
+  cart:(x,y)=>{ rect(x-15,y-18,30,12,"#5a4028"); rect(x-15,y-22,30,5,"#8a7a50"); ctx.fillStyle="#2a2018"; ctx.beginPath(); ctx.arc(x-8,y-4,4,0,7); ctx.arc(x+8,y-4,4,0,7); ctx.fill(); },
+  reed:(x,y)=>{ for(let k=-6;k<=6;k++){ rect(x+k*2,y-26-((k*7)%9),1,26+((k*7)%9),"#4a5a3a"); } rect(x-12,y-10,24,10,"#3a4a2e"); },
+};
+function drawHidesFront(){
+  const A=G.area, ox=-G.cam.x, oy=-G.cam.y;
+  for(const h of A.hides){ const x=h.c*TILE+8+ox, y=groundY(h.c)+oy; (HIDE_DRAW[h.kind]||HIDE_DRAW.bush)(x,y);
+    if(!G.P.hidden && Math.abs(h.c*TILE+8-(G.P.x+FORMS[G.P.form].w/2))<14 && G.P.form!=="X") text("▼ 隠れる", x, y-34, "#e8e0c0", 8, "center"); }
+}
+function drawPlayer(){
+  const P=G.P, F=FORMS[P.form], ox=-G.cam.x, oy=-G.cam.y;
+  const x=P.x+F.w/2+ox, y=P.y+F.h+oy;
+  if(P.inv>0 && Math.floor(P.inv*12)%2===0) return;
+  ctx.save();
+  if(P.hidden) ctx.globalAlpha=0.45;
+  const moving=Math.abs(P.vx)>10;
+  if(P.morph){
+    // the in-between body: blend toward the werewolf silhouette (sheets will replace this)
+    const k=P.morph.t/P.morph.dur, shake = P.morph.wild ? (Math.random()-0.5)*3 : 0;
+    ctx.globalAlpha = 0.6+0.4*Math.abs(Math.sin(k*Math.PI*3));
+    const show = k<0.5 ? P.morph.from : P.morph.to;
+    drawForm(show, x+shake, y, P, false);
+    ctx.globalAlpha=0.25; drawForm("X", x, y, P, false);
+  } else drawForm(P.form, x, y, P, moving);
+  ctx.restore();
+  if(P.breathing){ const k=P.breath/BREATH_MAX; rect(x-10,y-FORMS[P.form].h-8,20,2,"#1a2030"); rect(x-10,y-FORMS[P.form].h-8,20*k,2,"#8ac0ff"); }
+  else if(P.breathCD>0){ rect(x-10,y-FORMS[P.form].h-8,20*(1-P.breathCD/BREATH_CD),2,"#506080"); }
+  if(P.rage && P.rage.phase==="rage"){ ctx.strokeStyle="rgba(255,60,40,0.5)"; ctx.strokeRect(x-14,y-40,28,42); }
+}
+function drawForm(form,x,y,P,moving){
+  if(form==="H") drawHuman(x,y,P.facing,P.anim,moving,P);
+  else if(form==="W") drawWolf(x,y,P.facing,P.anim,moving,P.crawl);
+  else drawWere(x,y,P.facing,P.anim,moving,P.atk);
+}
+function drawFx(){
+  const ox=-G.cam.x, oy=-G.cam.y;
+  for(const a of G.arrows){ ctx.strokeStyle="#d8c8a0"; ctx.beginPath(); ctx.moveTo(a.x+ox,a.y+oy); ctx.lineTo(a.x+ox-a.vx*0.03,a.y+oy-a.vy*0.03); ctx.stroke(); }
+  for(const f of G.fx){
+    if(f.kind==="howl"){ ctx.strokeStyle="rgba(200,220,255,"+(1-f.t)+")"; ctx.beginPath(); ctx.arc(f.x+ox,f.y+oy,10+f.t*120,-2.6,-0.5); ctx.stroke(); }
+    if(f.kind==="hit"||f.kind==="splinter"){ ctx.fillStyle="rgba(255,230,200,"+(1-f.t)+")"; for(let k=0;k<6;k++) ctx.fillRect(f.x+ox+Math.cos(k)*f.t*30, f.y+oy+Math.sin(k*2)*f.t*20,2,2); }
+  }
+}
+function drawHUD(){
+  const P=G.P, S=G.S;
+  for(let i=0;i<P.maxHp;i++){ const x=8+i*11, y=8;
+    ctx.fillStyle = i<P.hp ? "#d84a40" : "#3a2a30";
+    ctx.beginPath(); ctx.moveTo(x+4,y+8); ctx.lineTo(x,y+3); ctx.arc(x+2,y+2,2,Math.PI,0); ctx.arc(x+6,y+2,2,Math.PI,0); ctx.lineTo(x+4,y+8); ctx.fill(); }
+  text("姿："+FORMS[P.form].name + (P.rage?"（暴走）":""), 8, 24, P.rage?"#ff8070":"#e8e0c8", 9);
+  // rumor
+  text("噂", 8, 37, "#c8c0b0", 8); rect(20,34,60,5,"#202638"); rect(20,34,60*S.rumor.value/100,5,"#c08840");
+  if(!S.abilities.control){ text("怖れ", 86, 37, "#c8c0b0", 8); rect(106,34,50,5,"#202638"); rect(106,34,50*P.fear/100,5, P.fear>70?"#e04a3a":"#9a6ad0"); }
+  // abilities strip
+  let ax=8;   // learned abilities, under the gauges (the top right belongs to the map/menu buttons)
+  for(const a of ABILITIES){ if(!S.abilities[a.id]) continue; rect(ax,44,12,12,"#1e2846"); text(a.icon, ax+6, 50.5, "#e8d8a8", 8, "center"); ax+=14; }
+  if(G.banner){ const a=Math.min(1,G.banner.t); ctx.globalAlpha=a; text(G.area.name, VW/2, 56, "#f0e8d0", 16, "center"); ctx.globalAlpha=1; }
+  G.toasts.forEach((t,i)=>{ const y=VH-34-i*13; ctx.globalAlpha=Math.min(1,t.t*2);
+    const w=Math.min(VW-20, t.text.length*9+14); rect(VW/2-w/2, y-6, w, 12, "rgba(10,14,30,0.75)"); text(t.text, VW/2, y, "#f0e8d0", 9, "center"); ctx.globalAlpha=1; });
+  if(G.mode==="caught"){ ctx.fillStyle="rgba(0,0,0,"+Math.min(0.8,(2.2-G.caughtT))+")"; ctx.fillRect(0,0,VW,VH); text(G.caughtMsg, VW/2, VH/2, "#f0e0d0", 14, "center"); }
+}
+function render(){
+  if(!G) return;
+  ctx.setTransform(2,0,0,2,0,0); ctx.imageSmoothingEnabled=false;
+  ctx.clearRect(0,0,VW,VH);
+  drawBackground();
+  ctx.save(); ctx.translate(0,0);
+  drawTiles(); drawObjectsBack();
+  for(const e of G.enemies) if(e){ ctx.save(); ctx.translate(-G.cam.x,-G.cam.y); drawCone(e); ctx.restore(); }
+  for(const e of G.enemies) if(e){ ctx.save(); ctx.translate(-G.cam.x,-G.cam.y); drawEnemy(e); ctx.restore(); }
+  drawPlayer(); drawHidesFront(); drawFx();
+  ctx.restore();
+  drawHUD();
+  if(G.mapOpen) drawMap();
+}
+
+/* ---------------- map (GDD 13) ---------------- */
+function drawMap(){
+  const S=G.S;
+  ctx.fillStyle="rgba(4,6,16,0.94)"; ctx.fillRect(0,0,VW,VH);
+  text("地図", 14, 14, "#e8dcb0", 12);
+  const cellW=8, cellH=22;
+  AREAS.list.forEach((A,i)=>{
+    const row=Math.floor(i/5), col=i%5;
+    const nCells=Math.ceil(A.w/30);
+    const x0=14+col*92, y0=44+row*96;
+    const seen=S.explore.cells[A.id]||[];
+    text(A.name, x0, y0-8, seen.length?"#d8d0b8":"#505870", 8);
+    for(let k=0;k<nCells;k++){
+      const x=x0+k*cellW, filled=seen.includes(k);
+      ctx.strokeStyle=filled?"#6c7cb0":"#262c44"; ctx.strokeRect(x+0.5,y0+0.5,cellW-1,cellH);
+      if(filled){ rect(x+1,y0+1,cellW-2,cellH-1, A.village?"#3a4a6a":"#2c3a5a"); }
+    }
+    // rest points
+    if(A.rest && S.restsVisited.includes(A.id+":"+A.rest.id)){ const k=Math.floor(A.rest.c/30); rect(x0+k*cellW+2,y0+cellH-6,4,4,"#f0b040"); }
+    // pinned gates
+    for(const g of gatesOf(A)){ const icon=S.explore.gatesSeen[A.id+":"+g.c]; if(!icon) continue;
+      const k=Math.floor(g.c/30); text(icon, x0+k*cellW+cellW/2, y0+cellH+9, "#e8a860", 7, "center"); }
+    // you are here
+    const here = G.area.sub ? AREAS.byId[G.area.back.area] : G.area;
+    if(here===A){ const px = G.area.sub ? G.area.back.c*TILE : G.P.x; const k=Math.floor(px/(30*TILE));
+      ctx.fillStyle="#ff6050"; ctx.beginPath(); ctx.arc(x0+k*cellW+cellW/2, y0+cellH/2, 3, 0, 7); ctx.fill(); }
+  });
+  text("● 今いる場所　■ 休み場　月 月の光　人 人の手が要る　言 言葉が要る　爪 人狼の力", 14, VH-26, "#8a94b0", 8);
+  text("匂 匂いを辿る　獣 獣道　跳 大跳躍　吠 遠吠え　影 影歩き　（地図 をもう一度押すと閉じる）", 14, VH-12, "#8a94b0", 8);
+}
+function toggleMap(){ if(!G||G.dialog||G.mode!=="play") return; G.mapOpen=!G.mapOpen; G.menuOpen=false; }
+
+/* ---------------- dialog (HTML, pauses the game) ---------------- */
+const dlgEl=document.getElementById("dlg"), dlgText=document.getElementById("dlgText"), dlgChoices=document.getElementById("dlgChoices");
+function openDialog(items){
+  G.dialog = { items:items.slice(), i:0 };
+  renderDialog();
+}
+function renderDialog(){
+  const D=G.dialog; if(!D){ dlgEl.classList.remove("show"); return; }
+  const it=D.items[D.i];
+  dlgEl.classList.add("show"); dlgChoices.innerHTML="";
+  if(typeof it==="string"){ dlgText.textContent=it; dlgText.dataset.more = D.i<D.items.length-1 ? "1":"0"; }
+  else {
+    dlgText.textContent=it.q; dlgText.dataset.more="0";
+    it.choices.forEach((c,k)=>{ const b=document.createElement("button"); b.className="choice"; b.textContent=c.t;
+      b.addEventListener("click",(ev)=>{ ev.stopPropagation(); chooseDialog(k); }); dlgChoices.appendChild(b); });
+  }
+}
+function dialogAdvance(){
+  const D=G.dialog; if(!D) return;
+  const it=D.items[D.i];
+  if(typeof it!=="string"){ chooseDialog(0); return; }
+  D.i++;
+  if(D.i>=D.items.length){ G.dialog=null; }
+  renderDialog();
+}
+function dialogMove(d){ /* keyboard choice cursor: first/second via 1/2 keys is enough on touch; arrows pick first/last */ }
+function chooseDialog(k){
+  const D=G.dialog; const it=D.items[D.i]; const c=it.choices[k];
+  G.dialog=null; renderDialog();
+  if(c && c.f) c.f();
+}
+dlgEl.addEventListener("click", ()=>{ if(G && G.dialog && typeof G.dialog.items[G.dialog.i]==="string") dialogAdvance(); });
+window.addEventListener("keydown", e=>{
+  if(!G||!G.dialog) return;
+  const it=G.dialog.items[G.dialog.i];
+  if(typeof it!=="string" && /^Digit[1-9]$/.test(e.code)){ const k=+e.code.slice(5)-1; if(k<it.choices.length) chooseDialog(k); }
+});
+
+/* ---------------- menu ---------------- */
+function toggleMenu(){
+  if(!G||G.mode!=="play"||G.dialog) return;
+  G.mapOpen=false;
+  openDialog([{ q:"メニュー（最後に休んだところから再開できます）", choices:[
+    {t:"つづける", f:()=>{}},
+    {t:"タイトルへもどる", f:()=>backToTitle()} ]}]);
+}
+
+/* ---------------- ending ---------------- */
+const endEl=document.getElementById("ending");
+function showEnding(){
+  const E=G.ending;
+  document.getElementById("endTitle").textContent=E.title;
+  document.getElementById("endLines").innerHTML=E.lines.map(l=>"<p>"+l+"</p>").join("");
+  document.getElementById("endStats").innerHTML=E.stats.map(l=>"<div>"+l+"</div>").join("")+"<div class='endnote'>（結末の数と分岐条件は仮です）</div>";
+  endEl.classList.add("show");
+}
+document.getElementById("endBack").addEventListener("click", ()=>{ endEl.classList.remove("show"); backToTitle(); });
+
+/* ---------------- touch controls ---------------- */
+const TBTN = [
+  ["left","◀"],["right","▶"],["down","▼"],["jump","跳"],["act","調べる"],["attack","攻撃"],
+  ["breath","潜む"],["morph","変身"],["scent","嗅ぐ"],["howl","吠える"] ];
+const touchEl=document.getElementById("touch");
+const tbtnEls={};
+for(const [k,label] of TBTN){
+  const b=document.createElement("div"); b.className="tbtn"; b.id="tb-"+k; b.textContent=label; touchEl.appendChild(b); tbtnEls[k]=b;
+  const on=(e)=>{ e.preventDefault(); if(!G) return; if(G.dialog){ return; } if(!IN[k]) press(k); IN[k]=true; b.classList.add("on"); };
+  const off=(e)=>{ e.preventDefault(); IN[k]=false; b.classList.remove("on"); };
+  b.addEventListener("pointerdown", on); b.addEventListener("pointerup", off); b.addEventListener("pointercancel", off); b.addEventListener("pointerleave", off);
+}
+let lastVis="";
+function updateTouchVisibility(){
+  if(!G) return;
+  const S=G.S, P=G.P;
+  const vis = {
+    attack: P.form==="X" || (P.form==="W" && !!biteTarget()),
+    morph: S.abilities.control, scent: S.abilities.scent && P.form==="W", howl: S.abilities.howl && P.form==="W",
+    breath: P.form!=="X",
+  };
+  tbtnEls.attack.textContent = P.form==="W" ? "噛む" : "攻撃";
+  const key=JSON.stringify(vis);
+  if(key===lastVis) return; lastVis=key;
+  for(const k in vis) tbtnEls[k].classList.toggle("hidden", !vis[k]);
+}
+document.getElementById("mapBtn").addEventListener("click",(e)=>{ e.stopPropagation(); toggleMap(); });
+document.getElementById("menuBtn").addEventListener("click",(e)=>{ e.stopPropagation(); toggleMenu(); });
+
+/* ---------------- canvas fit ---------------- */
+function fitCanvas(){
+  const W=window.innerWidth, H=window.innerHeight;
+  const s=Math.min(W/960, H/540);
+  cv.style.width=Math.floor(960*s)+"px"; cv.style.height=Math.floor(540*s)+"px";
+}
+window.addEventListener("resize", fitCanvas);
+
+/* ---------------- loop ---------------- */
+const TEST = /[?&]test\b/.test(location.search);
+let acc=0, lastT=0;
+function frame(t){
+  requestAnimationFrame(frame);
+  if(!gameShown || !G) { lastT=t; return; }
+  const dt = Math.min(0.1, (t-lastT)/1000 || 0); lastT=t;
+  if(!(TEST && window.__WOLF && window.__WOLF.paused)){
+    acc += dt; let n=0;
+    while(acc>=DT && n<6){ gameStep(DT); acc-=DT; n++; }
+    if(n===6) acc=0;
+  }
+  updateTouchVisibility();
+  touchEl.classList.toggle("hidden", !!(G.mapOpen || G.dialog || G.mode!=="play"));
+  bgmMode = sceneMode();
+  render();
+}
+function sceneMode(){
+  if(!gameShown) return "title";
+  if(!G) return "night";
+  if(G.mode==="ending") return "rest";
+  if(G.dialog && G.dialog.items.some(x=>typeof x!=="string" && /休み場|休む/.test(x.q||"")+"" )) return "rest";
+  for(const e of G.enemies) if(e && e.state==="alert") return "chase";
+  return "night";
+}
+requestAnimationFrame(frame);
+
+/* ---------------- screens ---------------- */
+function showGame(){
+  titleEl.classList.add("hide"); gameEl.classList.add("show"); gameShown=true; fitCanvas();
+  document.getElementById("mapBtn").classList.remove("hidden"); document.getElementById("menuBtn").classList.remove("hidden");
+}
+function backToTitle(){
+  gameShown=false; G && (G.dialog=null); renderDialog && dlgEl.classList.remove("show");
+  gameEl.classList.remove("show"); titleEl.classList.remove("hide");
+  document.getElementById("mapBtn").classList.add("hidden"); document.getElementById("menuBtn").classList.add("hidden");
+  contBtnEl.disabled = !hasSave();
+  G = null;
+}
+if(TEST){
+  window.__WOLF = { paused:true,
+    get G(){ return G; }, IN, PRESS, press, FORMS, TILE, AREAS:()=>AREAS,
+    tick(n){ for(let i=0;i<(n||1);i++){ gameStep(DT); } render(); },
+    newGame(){ newGame(); showGame(); }, loadGame(){ const ok=loadGame(); showGame(); return ok; },
+    enter(id,c,how){ enterArea(id,c,how||"rest"); }, saveGame, hasSave, dialogAdvance, chooseDialog, startEnding,
+    gatesOf, sceneMode, version:VERSION,
+    setForm(f){ const P=G.P; changeForm(P,f); P.y = groundYAt(P.x+FORMS[f].w/2, f) - FORMS[f].h; P.vy=0; } };
+}
+
 /* ============ Screens ============ */
 const titleEl=document.getElementById("title"), gameEl=document.getElementById("game");
-function startGame(){
-  titleEl.classList.add("hide"); gameEl.classList.add("show");
-  drawScene();
-}
+function startGame(){ newGame(); showGame(); }
 startBtnEl.addEventListener("click", ()=>{
   if(bgmOn && !audioReady){ unlockAudio(); return; } // 1st tap: music only
   resumeRetry();
@@ -212,49 +1909,9 @@ contBtnEl.addEventListener("click", ()=>{
   if(contBtnEl.disabled) return;
   if(bgmOn && !audioReady){ unlockAudio(); return; } // 1st tap: music only
   resumeRetry();
-  startGame();
+  loadGame(); showGame();
 });
-document.getElementById("backBtn").addEventListener("click", ()=>{
-  gameEl.classList.remove("show"); titleEl.classList.remove("hide");
-});
-function drawScene(){
-  const cv=document.getElementById("cv"), x=cv.getContext("2d");
-  // night sky
-  const g=x.createLinearGradient(0,0,0,300); g.addColorStop(0,"#0a1230"); g.addColorStop(1,"#131c3a");
-  x.fillStyle=g; x.fillRect(0,0,420,300);
-  // stars
-  x.fillStyle="#cdd8ff";
-  const stars=[[30,30],[80,60],[150,25],[210,55],[330,35],[380,70],[120,90],[260,20],[45,120],[390,130]];
-  for(const [sx,sy] of stars){ x.fillRect(sx,sy,2,2); }
-  // moon
-  x.fillStyle="#e8e4c8"; x.beginPath(); x.arc(315,78,46,0,Math.PI*2); x.fill();
-  x.fillStyle="#d8d2ae"; x.beginPath(); x.arc(300,66,9,0,Math.PI*2); x.fill();
-  x.beginPath(); x.arc(330,92,6,0,Math.PI*2); x.fill();
-  // hill
-  x.fillStyle="#0a0f1e"; x.beginPath(); x.moveTo(0,300); x.lineTo(0,238);
-  x.quadraticCurveTo(150,196,300,214); x.quadraticCurveTo(370,222,420,206); x.lineTo(420,300); x.closePath(); x.fill();
-  // paw prints
-  x.fillStyle="#5f7fc0";
-  const paws=[[70,262],[118,248],[166,236],[214,228],[262,222]];
-  for(const [px,py] of paws){
-    x.beginPath(); x.ellipse(px,py,5,4,0.5,0,Math.PI*2); x.fill();
-    x.beginPath(); x.ellipse(px-5,py-5,2,1.6,0.5,0,Math.PI*2); x.fill();
-    x.beginPath(); x.ellipse(px,py-7,2,1.6,0.5,0,Math.PI*2); x.fill();
-    x.beginPath(); x.ellipse(px+5,py-5,2,1.6,0.5,0,Math.PI*2); x.fill();
-  }
-  // wolf cub silhouette on the hill (simple shapes, placeholder until sprite frames are ready)
-  x.fillStyle="#05070d";
-  const bx=292, by=196;
-  x.beginPath(); x.ellipse(bx,by,17,8,-0.15,0,Math.PI*2); x.fill(); // body
-  x.beginPath(); x.arc(bx+17,by-8,6.5,0,Math.PI*2); x.fill(); // head
-  x.beginPath(); x.moveTo(bx+13,by-13); x.lineTo(bx+15,by-19); x.lineTo(bx+18,by-13); x.closePath(); x.fill(); // ear
-  x.beginPath(); x.moveTo(bx-15,by-3); x.quadraticCurveTo(bx-26,by-8,bx-27,by+1); x.quadraticCurveTo(bx-20,by+3,bx-15,by+2); x.closePath(); x.fill(); // tail
-  x.fillRect(bx-11,by+4,3.4,9); x.fillRect(bx+8,by+4,3.4,9); // legs
-  x.fillStyle="#e8c85a"; x.beginPath(); x.arc(bx+19,by-9,1.3,0,Math.PI*2); x.fill(); // eye
-  // village lights far left
-  x.fillStyle="#e8a83e";
-  for(const [vx,vy] of [[28,232],[44,236],[60,231]]){ x.fillRect(vx,vy,3,3); }
-}
+contBtnEl.disabled = !hasSave();   // 「つづける」は記録がある時だけ
 </script>
 </body>
 </html>
