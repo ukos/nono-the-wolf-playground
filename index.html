@@ -19,13 +19,16 @@
     display:flex;flex-direction:column;align-items:center;justify-content:center}
   #rotate{display:none}
   @media (orientation: portrait){
-    #rotate{display:flex;position:fixed;inset:0;z-index:50;background:var(--bg);
-      align-items:center;justify-content:center;font-size:16px;letter-spacing:.12em;color:var(--ink)}
+    #rotate{display:flex;position:fixed;inset:0;z-index:50;background:#000;
+      flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:0 24px}
     .wrap{visibility:hidden}
   }
-  #title{display:flex;flex-direction:row;align-items:center;gap:4vw;width:100%;height:100%}
-  .col-logo{flex:0 0 auto;display:flex;align-items:center;justify-content:center;height:100%}
-  .logo{display:block;height:min(94dvh,94vw);width:auto;max-width:52vw;border-radius:14px;
+  .rotate-icon{font-size:44px;color:var(--gold);line-height:1}
+  .rotate-main{font-size:19px;color:#f2f2f2;letter-spacing:.04em}
+  .rotate-sub{font-size:13px;color:#8fa0c8;line-height:1.9}
+  #title{display:flex;flex-direction:row;align-items:center;width:100%;height:100%}
+  .col-logo{flex:0 0 50%;display:flex;align-items:center;justify-content:center;height:100%}
+  .logo{display:block;height:min(94dvh,47vw);width:auto;max-width:47vw;border-radius:14px;
     border:2px solid #3a4a75;box-shadow:0 0 28px rgba(120,150,220,.25)}
   .col-ui{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-width:0}
   .startbtn{width:min(320px,38vw);padding:15px 0;font-size:17px;font-weight:700;
@@ -52,7 +55,11 @@
 </head>
 <body>
 <button class="bgmbtn" id="bgmBtn" aria-label="BGM on/off">♪</button>
-<div id="rotate"><p>横向きにしてください</p></div>
+<div id="rotate">
+  <div class="rotate-icon">⟳</div>
+  <div class="rotate-main">横向きでプレイしてください</div>
+  <div class="rotate-sub">このゲームは横画面専用です。<br>端末を横向きにすると始まります。</div>
+</div>
 <div class="wrap">
   <div id="title">
     <div class="col-logo">
@@ -62,7 +69,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.3</div>
+      <div class="ver2">v0.3.1</div>
     </div>
   </div>
   <div id="game">
