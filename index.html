@@ -309,7 +309,7 @@ AREA_DEFS.push(function(){
 
 /* ---------- A02 裏山の尾根 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A02", name:"裏山の尾根", w:170, bg:"A02-M", tone:"ridge", moonNight:true });
+  const A = makeArea({ id:"A02", name:"裏山の尾根", w:170, bg:"A02-M", bgDay:"A02-D", tone:"ridge", moonNight:true });
   A.rest = { c:4, id:"ridge", name:"岩陰の休み場" };
   plank(A,14,19,12); A.moons.push({ c0:14, c1:19, r:12, id:"m_ridge" }); // moon rock: off the path
   step(A,24,34,12); step(A,35,44,10); step(A,45,52,12);
@@ -441,7 +441,7 @@ AREA_DEFS.push(function(){
 
 /* ---------- A08 猟師の山 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A08", name:"猟師の山", w:200, bg:"A08-N", bgMoon:"A08-M", tone:"mountain" });
+  const A = makeArea({ id:"A08", name:"猟師の山", w:200, bg:"A08-N", bgMoon:"A08-M", bgDay:"A08-D", tone:"mountain" });
   A.rest = { c:4, id:"mountain", name:"炭焼き跡" };
   A.npcs.push({ c:30, id:"hermit", kind:"hermit", name:"山の民の老婆" });
   A.sprites.push({c:34,obj:"hut",h:62},{c:120.5,obj:"tower",h:168},{c:183,obj:"brazier",h:20});
@@ -459,7 +459,7 @@ AREA_DEFS.push(function(){
 
 /* ---------- A09 猟師の砦 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A09", name:"猟師の砦", w:200, bg:"A09-N", tone:"fort" });
+  const A = makeArea({ id:"A09", name:"猟師の砦", w:200, bg:"A09-N", bgMoon:"A09-M", bgDay:"A09-D", tone:"fort" });
   A.rest = { c:4, id:"fortedge", name:"砦の外の岩陰" };
   A.enemies.push({type:"dog", c:36, x1:30, x2:42, chain:true});
   A.enemies.push({type:"dog", c:52, x1:46, x2:58, chain:true});
@@ -482,7 +482,7 @@ AREA_DEFS.push(function(){
 
 /* ---------- A10 向こうの山 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A10", name:"向こうの山", w:160, bg:"A10-N", tone:"far" });
+  const A = makeArea({ id:"A10", name:"向こうの山", w:160, bg:"A10-N", bgMoon:"A10-M", tone:"far" });
   A.rest = { c:4, id:"farmount", name:"山の入口" };
   step(A,30,45,12); step(A,46,70,11); step(A,71,90,12);
   A.signs.push({ c:20, id:"far1", once:true, text:["人の手の届かない山。","風の匂いに、ほかの狼が混じっている。"]});
