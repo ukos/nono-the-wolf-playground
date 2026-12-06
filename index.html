@@ -104,7 +104,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.5.5</div>
+      <div class="ver2">v0.5.6</div>
     </div>
   </div>
   <div id="game">
@@ -541,7 +541,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.5.5";
+const VERSION = "v0.5.6";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
@@ -2252,7 +2252,7 @@ const TEST = /[?&]test\b/.test(location.search);
 let acc=0, lastT=0;
 function frame(t){
   requestAnimationFrame(frame);
-  if(!gameShown || !G) { lastT=t; return; }
+  if(!gameShown || !G) { lastT=t; touchEl.classList.add("hidden"); return; }   // no game buttons over the title
   const dt = Math.min(0.1, (t-lastT)/1000 || 0); lastT=t;
   if(!(TEST && window.__WOLF && window.__WOLF.paused)){
     acc += dt; let n=0;
