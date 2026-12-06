@@ -103,7 +103,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.4.4</div>
+      <div class="ver2">v0.4.5</div>
     </div>
   </div>
   <div id="game">
@@ -277,7 +277,7 @@ const AREA_DEFS = [];
 
 /* ---------- A01 育った森 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A01", name:"育った森", w:160, bg:"A01-N", bgMoon:"A01-M", tone:"forest", moonNight:true });
+  const A = makeArea({ id:"A01", name:"育った森", w:160, bg:"A01-N", bgMoon:"A01-M", bgDay:"A01-D", tone:"forest", moonNight:true });
   A.rest = { c:4, id:"nest", name:"巣穴", nest:true, door:"A01N" };   // the den's mouth: step inside to rest
   A.signs.push({ c:9, id:"intro", once:true, text:[
     "退治の日から、三日がたった。",
@@ -328,7 +328,7 @@ AREA_DEFS.push(function(){
 
 /* ---------- A03 村はずれと畑 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A03", name:"村はずれと畑", w:190, bg:"A03-N", bgMoon:"A03-M", tone:"field", village:true });
+  const A = makeArea({ id:"A03", name:"村はずれと畑", w:190, bg:"A03-N", bgMoon:"A03-M", bgDay:"A03-D", tone:"field", village:true });
   A.rest = { c:4, id:"fieldhut", name:"畑小屋の裏" };
   plank(A,13,17,12); A.moons.push({ c0:13, c1:17, r:12, id:"m_field" });
   step(A,50,64,13); step(A,65,80,12); step(A,81,90,13);
@@ -349,7 +349,7 @@ AREA_DEFS.push(function(){
 
 /* ---------- A04 村の奥 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A04", name:"村の奥", w:200, bg:"A04-N", bgMoon:"A04-M", tone:"village", village:true });
+  const A = makeArea({ id:"A04", name:"村の奥", w:200, bg:"A04-N", bgMoon:"A04-M", bgDay:"A04-D", tone:"village", village:true });
   A.rest = { c:4, id:"barn", name:"納屋の陰" };
   plank(A,10,14,12); A.moons.push({ c0:10, c1:14, r:12, id:"m_village" });
   // roofs: the hidden route over the street
@@ -397,7 +397,7 @@ AREA_DEFS.push(function(){
 
 /* ---------- A06 川下の葦原 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A06", name:"川下の葦原", w:190, bg:"A06-N", bgDay:"A06-D", tone:"marsh" });
+  const A = makeArea({ id:"A06", name:"川下の葦原", w:190, bg:"A06-N", bgMoon:"A06-M", bgDay:"A06-D", tone:"marsh" });
   A.rest = { c:4, id:"marsh", name:"葦原の舟小屋" };
   plank(A,15,17,12); plank(A,18,20,10); plank(A,21,72,9); // boardwalk (the open route, above the reeds)
   A.hides.push({c:25,kind:"reed"},{c:38,kind:"reed"},{c:52,kind:"reed"},{c:66,kind:"reed"});
@@ -482,7 +482,7 @@ AREA_DEFS.push(function(){
 
 /* ---------- A10 向こうの山 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A10", name:"向こうの山", w:160, bg:"A10-N", bgMoon:"A10-M", tone:"far" });
+  const A = makeArea({ id:"A10", name:"向こうの山", w:160, bg:"A10-N", bgMoon:"A10-M", bgDay:"A10-D", tone:"far" });
   A.rest = { c:4, id:"farmount", name:"山の入口" };
   step(A,30,45,12); step(A,46,70,11); step(A,71,90,12);
   A.signs.push({ c:20, id:"far1", once:true, text:["人の手の届かない山。","風の匂いに、ほかの狼が混じっている。"]});
@@ -538,7 +538,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.4.4";
+const VERSION = "v0.4.5";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
