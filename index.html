@@ -103,7 +103,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.4.5</div>
+      <div class="ver2">v0.4.6</div>
     </div>
   </div>
   <div id="game">
@@ -538,7 +538,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.4.5";
+const VERSION = "v0.4.6";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
@@ -889,6 +889,7 @@ function moveX(P,dt){
 }
 function moveY(P,dt){
   const B=pBox(P); const prevBottom = B.y+B.h; let ny = B.y + P.vy*dt;
+  const wasGround = P.onGround, vy0 = P.vy;
   P.onGround=false;
   if(P.vy>=0){
     // landing on solid or one-way planks
@@ -897,13 +898,17 @@ function moveY(P,dt){
     for(let c=c0;c<=c1;c++){
       const t=tileAt(c,r);
       if(isSolid(t) || (t==="=" && prevBottom <= r*TILE+0.5)){
-        ny = r*TILE - B.h; P.vy=0; P.onGround=true; break;
+        ny = r*TILE - B.h; P.vy=0; P.onGround=true;
+        if(!wasGround && vy0>200 && G.fx) G.fx.push({kind:"dust_land", x:B.x+B.w/2, y:r*TILE, t:0});
+        break;
       }
     }
   } else if(boxHitsSolid(B.x,ny,B.w,B.h)){
     ny = Math.floor(ny/TILE+1)*TILE + 0.01; P.vy=0;
   }
   P.y += ny - B.y;
+  if(P.onGround && Math.abs(P.vx)>=70 && Math.abs(P.pvx||0)<70 && G.fx) G.fx.push({kind:"dust_run", x:B.x+B.w/2, y:pBox(P).y+B.h, dir:Math.sign(P.vx), t:0});
+  P.pvx = P.vx;
 }
 function washBack(){
   const P=G.P;
@@ -1011,7 +1016,7 @@ function doHowl(){
   for(let i=0;i<cells;i++) if(!arr.includes(i)) arr.push(i);
   const cx=P.x+FORMS.W.w/2;
   let rock=null; for(const h of G.area.howlRocks){ if(Math.abs(h.c*TILE+8-cx)<40) rock=h; }
-  G.fx.push({kind:"howl", x:cx, y:P.y, t:0});
+  G.fx.push({kind:"howl", x:cx, y:P.y, dir:P.facing, t:0});
   if(rock){
     for(const i of rock.targets){ const e=G.enemies[i]; if(e && e.state!=="down"){ e.state="distract"; e.t=8; e.dir=1; e.sus=0; } }
     toast("遠吠えが岩に響いた。見張りが向こうを向いた"); logEvent("howl","rock");
@@ -1030,6 +1035,7 @@ function doAttack(){
   if(P.form==="X"){
     P.atk=0.3; P.atkCD=0.45;
     const hx = P.facing>0 ? P.x+F.w : P.x-28;
+    G.fx.push({kind:"claw", x:hx+14, y:P.y+F.h*0.45, dir:P.facing, t:0});
     for(const e of G.enemies){ if(!e||e.state==="down") continue;
       if(e.x+e.T.w/2>hx && e.x-e.T.w/2<hx+28 && e.y>P.y && e.y-e.T.h<P.y+F.h) knockDown(e,"claw"); }
     // break barricades within reach
@@ -1041,6 +1047,7 @@ function doAttack(){
     const dog = biteTarget();
     if(!dog) return;
     P.atk=0.25; P.atkCD=0.8; P.vx = P.facing*120;
+    G.fx.push({kind:"bite", x:dog.x, y:dog.y-dog.T.h*0.6, dir:P.facing, t:0});
     knockDown(dog,"bite");
   }
 }
@@ -1367,7 +1374,7 @@ function updateArrows(dt){
   const P=G.P, B=pBox(P);
   for(const a of G.arrows){
     a.t+=dt; a.vy+=200*dt; a.x+=a.vx*dt; a.y+=a.vy*dt;
-    if(isSolid(tileAt(Math.floor(a.x/TILE),Math.floor(a.y/TILE)))) a.dead=true;
+    if(isSolid(tileAt(Math.floor(a.x/TILE),Math.floor(a.y/TILE)))){ a.dead=true; G.fx.push({kind:"arrowstuck", x:a.x, y:a.y, dir:Math.sign(a.vx)||1, t:0}); }
     if(!P.hidden && a.x>B.x && a.x<B.x+B.w && a.y>B.y && a.y<B.y+B.h){ a.dead=true; hurt(1,"矢が当たった"); }
     if(a.t>3) a.dead=true;
   }
@@ -1480,6 +1487,31 @@ function drawObj(name, cx, bottom, h, alpha){ // bottom-centered, height in worl
   return true;
 }
 const FRONT_OBJ = { cave:1, thicket:1, bridge:1 };   // these sit in front of the ground tiles
+/* effect strips: assets/fx/<name>.png, n equal frames side by side */
+const FX = { claw:[4,24], bite:[3,18], howl:[4,26], rage:[4,50], morph:[4,40], moonmote:[4,16],
+  spark:[4,14], splinter:[4,18], dust_land:[4,9], dust_run:[3,9], arrow:[2,8], mark:[3,11] }; // [frames, height in world px]
+const FX_IMG = {};
+function fxImage(n){
+  if(!(n in FX_IMG)){ const im=new Image(); FX_IMG[n]=im; im.ok=false; im.onload=()=>{im.ok=true;}; im.src="assets/fx/"+n+".png"; }
+  return FX_IMG[n].ok ? FX_IMG[n] : null;
+}
+function drawFxFrame(n, k, cx, cy, dir, alpha, rot){ // centred on cx,cy; flips when dir<0
+  const im=fxImage(n); if(!im) return false;
+  const [cnt,h]=FX[n], fw=im.width/cnt, w=fw*h/im.height, f=Math.max(0,Math.min(cnt-1,k|0));
+  ctx.save(); ctx.translate(Math.round(cx),Math.round(cy)); if(rot) ctx.rotate(rot); if(dir<0) ctx.scale(-1,1);
+  if(alpha!==undefined) ctx.globalAlpha*=alpha;
+  ctx.drawImage(im, f*fw, 0, fw, im.height, -w/2, -h/2, w, h); ctx.restore(); return true;
+}
+function drawMark(e, top){ // enemy state balloon above the head; falls back to text
+  const k = e.state==="alert" ? 0 : (e.state==="sus"||e.state==="search") ? 1 : e.state==="distract" ? 2 : -1;
+  if(k<0) return;
+  if(drawFxFrame("mark", k, e.x, top-8)) return;
+  if(k===0) text("!", e.x, top-8, "#ff5040", 12, "center");
+  else if(k===1) text("?", e.x, top-8, "#ffc040", 12, "center");
+  else text("…", e.x, top-8, "#a0b0d0", 10, "center");
+}
+const NPC_IMG = { oldwoman:["npc_oldwoman",25], oldman:["npc_oldman",28], hermit:["npc_hermit",35], maid:["npc_maid",31], hunter:["npc_trapped",24] };
+const PICK_IMG = { scent:["p_scent",15], trail:["p_foxhole",11], leap:["p_deer",22], howl:["p_echo",34] };
 function drawSprites(front){
   const A=G.area, ox=-G.cam.x, oy=-G.cam.y;
   for(const sp of A.sprites){
@@ -1553,9 +1585,7 @@ function drawEnemy(e){
   const x=e.x, y=e.y, f=e.dir;
   const moving = e.state!=="patrol" || (e.pause<=0 && e.x1!==e.x2);
   if(drawChr(e.type, x, y, f, { rot: e.state==="down" ? f*1.35 : 0, bob: moving && e.state!=="down" ? Math.abs(Math.sin(G.time*9+e.i))*1.5 : 0 })){
-    if(e.state==="alert") text("!", x, y-CHR[e.type].h-8, "#ff5040", 12, "center");
-    else if(e.state==="sus"||e.state==="search") text("?", x, y-CHR[e.type].h-8, "#ffc040", 12, "center");
-    else if(e.state==="distract") text("…", x, y-CHR[e.type].h-8, "#a0b0d0", 10, "center");
+    drawMark(e, y-CHR[e.type].h);
     return;
   }
   ctx.save(); ctx.translate(Math.round(x),Math.round(y));
@@ -1579,9 +1609,7 @@ function drawEnemy(e){
   }
   ctx.restore();
   // state marks
-  if(e.state==="alert") text("!", x, y-e.T.h-10, "#ff5040", 12, "center");
-  else if(e.state==="sus"||e.state==="search") text("?", x, y-e.T.h-10, "#ffc040", 12, "center");
-  else if(e.state==="distract") text("…", x, y-e.T.h-10, "#a0b0d0", 10, "center");
+  drawMark(e, y-e.T.h-2);
 }
 function drawCone(e){
   if(!e.T.see || e.state==="down" || e.state==="flee") return;
@@ -1723,23 +1751,27 @@ function drawObjectsBack(){
   if(A.rest){ const x=A.rest.c*TILE+8+ox, y=groundY(A.rest.c)+oy;
     if(A.still){ /* the den picture shows the bed */ }
     else if(A.rest.nest){ ctx.fillStyle="#05060c"; ctx.beginPath(); ctx.ellipse(x,y,16,12,0,Math.PI,0); ctx.fill(); }
-    else { rect(x-8,y-3,16,3,"#3a2c22"); rect(x-3,y-6,6,3,"#c06030"); rect(x-1,y-8,2,2,"#f0b040"); }
+    else if(!drawObj("p_rest", x, y+1, 9)){ rect(x-8,y-3,16,3,"#3a2c22"); rect(x-3,y-6,6,3,"#c06030"); rect(x-1,y-8,2,2,"#f0b040"); }
     if(nearC(A.rest.c,20)) text(A.rest.door ? "調べる：巣穴に入る" : "調べる：休む", x, y-30, "#e8e0c0", 8, "center"); }
   for(const d of A.doors){ if(!d.visual) continue; const x=d.c*TILE+ox, y=groundY(d.c)+oy;
     if(!d.hidden && !(d.obj && drawObj(d.obj, x+8, y, 50))){
       rect(x-6,y-44,30,4,"#3a2a1a"); rect(x-4,y-40,4,40,"#3a2a1a"); rect(x+16,y-40,4,40,"#3a2a1a"); rect(x,y-36,16,36,"#22160c"); }
     if(nearC(d.c,20)) text(d.hidden ? "調べる："+d.name : d.name, x+8, y-58, "#e8e0c0", 8, "center"); }
-  for(const h of A.howlRocks){ const x=h.c*TILE+8+ox, y=groundY(h.c)+oy; rect(x-9,y-12,18,12,"#3c4258"); rect(x-5,y-16,10,4,"#3c4258"); }
-  for(const p of A.pickups){ if(S.abilities[p.ab]) continue; const x=p.c*TILE+8+ox, y=groundY(p.c)+oy;
-    rect(x-7,y-8,14,8,"#4a5270"); const a=0.5+0.5*Math.sin(G.time*4); ctx.fillStyle="rgba(250,230,160,"+a+")"; ctx.fillRect(x-1,y-14,2,2); }
+  for(const h of A.howlRocks){ const x=h.c*TILE+8+ox, y=groundY(h.c)+oy; if(!drawObj("p_howlrock", x, y+1, 22)){ rect(x-9,y-12,18,12,"#3c4258"); rect(x-5,y-16,10,4,"#3c4258"); } }
+  for(const p of A.pickups){ const x=p.c*TILE+8+ox, y=groundY(p.c)+oy, pi=PICK_IMG[p.ab], got=S.abilities[p.ab];
+    if(!(pi && drawObj(pi[0], x, y+1, pi[1]))){ if(got) continue; rect(x-7,y-8,14,8,"#4a5270"); }
+    if(!got){ const a=0.5+0.5*Math.sin(G.time*4); ctx.fillStyle="rgba(250,230,160,"+a+")"; ctx.fillRect(x-1,y-(pi?pi[1]:8)-6,2,2); } }
   for(const it of A.items){ if(!S.flags[it.needFlag]||S.flags["got:"+it.id]) continue; const x=it.c*TILE+8+ox, y=groundY(it.c)+oy;
-    const a=0.5+0.5*Math.sin(G.time*5); ctx.fillStyle="rgba(230,230,255,"+a+")"; ctx.fillRect(x-3,y-4,6,2); }
+    drawObj("p_"+it.id, x, y+1, 6);
+    const a=0.5+0.5*Math.sin(G.time*5); ctx.fillStyle="rgba(230,230,255,"+a+")"; ctx.fillRect(x-1,y-10,2,2); }
   for(const n of A.npcs){ const x=n.c*TILE+8+ox, y=groundY(n.c)+oy;
     if(n.id==="trapped" && S.helped.includes("hunter")) continue;
-    const body = {oldwoman:"#8a7060", oldman:"#6a6a70", hermit:"#4a5a48", hunter:"#7a5a3a", maid:"#5a4a6a"}[n.kind]||"#777";
-    rect(x-3,y-10,6,10,"#2b2a30"); rect(x-5,y-20,10,11,body); rect(x-4,y-28,8,8,"#d8b898"); rect(x-4,y-29,8,3, n.kind==="oldwoman"||n.kind==="oldman"?"#d0d0d0":"#3a3028");
-    if(n.id==="trapped") rect(x-8,y-3,16,3,"#9a9aa0");
-    if(nearC(n.c,22)) text("調べる："+n.name, x, y-36, "#e8e0c0", 8, "center"); }
+    const ni=NPC_IMG[n.kind];
+    if(!(ni && drawObj(ni[0], x, y+1, ni[1]))){
+      const body = {oldwoman:"#8a7060", oldman:"#6a6a70", hermit:"#4a5a48", hunter:"#7a5a3a", maid:"#5a4a6a"}[n.kind]||"#777";
+      rect(x-3,y-10,6,10,"#2b2a30"); rect(x-5,y-20,10,11,body); rect(x-4,y-28,8,8,"#d8b898"); rect(x-4,y-29,8,3, n.kind==="oldwoman"||n.kind==="oldman"?"#d0d0d0":"#3a3028"); }
+    if(n.id==="trapped" && !drawObj("p_trap", x-10, y+1, 5)) rect(x-8,y-3,16,3,"#9a9aa0");
+    if(nearC(n.c,22)) text("調べる："+n.name, x, y-(ni?ni[1]:28)-8, "#e8e0c0", 8, "center"); }
   for(const dc of A.decor){ const x=dc.c*TILE+ox, y=groundY(dc.c)+oy;
     if(dc.kind==="thicket"){ ctx.fillStyle="#13302a"; ctx.beginPath(); ctx.arc(x+8,y-10,12,0,7); ctx.fill(); }
     if(dc.kind==="ropeL"||dc.kind==="ropeR"){ rect(x+4,y-20,2,20,"#6a5030"); ctx.strokeStyle="#6a5030"; ctx.beginPath(); ctx.moveTo(x+5,y-18); ctx.lineTo(x+(dc.kind==="ropeL"?30:-20),y+30); ctx.stroke(); } }
@@ -1784,11 +1816,13 @@ function drawPlayer(){
     const show = k<0.5 ? P.morph.from : P.morph.to;
     drawForm(show, x+shake, y, P, false);
     ctx.globalAlpha=0.25; drawForm("X", x, y, P, false);
+    ctx.globalAlpha=1; drawFxFrame("morph", k*4, x, y-FORMS.X.h*0.5, P.facing);
   } else drawForm(P.form, x, y, P, moving);
   ctx.restore();
+  if(inMoonLight(P)) drawFxFrame("moonmote", (G.time*6)%4, x, y-FORMS[P.form].h*0.6, 1, 0.9);
   if(P.breathing){ const k=P.breath/BREATH_MAX; rect(x-10,y-FORMS[P.form].h-8,20,2,"#1a2030"); rect(x-10,y-FORMS[P.form].h-8,20*k,2,"#8ac0ff"); }
   else if(P.breathCD>0){ rect(x-10,y-FORMS[P.form].h-8,20*(1-P.breathCD/BREATH_CD),2,"#506080"); }
-  if(P.rage && P.rage.phase==="rage"){ ctx.strokeStyle="rgba(255,60,40,0.5)"; ctx.strokeRect(x-14,y-40,28,42); }
+  if(P.rage && P.rage.phase==="rage" && !drawFxFrame("rage", (G.time*8)%4, x, y-FORMS[P.form].h*0.55-3, P.facing, 0.85)){ ctx.strokeStyle="rgba(255,60,40,0.5)"; ctx.strokeRect(x-14,y-40,28,42); }
 }
 function drawForm(form,x,y,P,moving){
   const bob = moving && P.onGround ? Math.abs(Math.sin(P.anim*(form==="W"?16:11)))*1.6 : 0;
@@ -1798,12 +1832,23 @@ function drawForm(form,x,y,P,moving){
   else if(form==="W") drawWolf(x,y,P.facing,P.anim,moving,P.crawl);
   else drawWere(x,y,P.facing,P.anim,moving,P.atk);
 }
+function inMoonLight(P){
+  const cx=P.x+FORMS[P.form].w/2, feet=P.y+FORMS[P.form].h;
+  return G.area.moons.some(m=>cx>=m.c0*TILE && cx<=(m.c1+1)*TILE && feet<=((m.r!==undefined?m.r:GROUND)*TILE+2));
+}
 function drawFx(){
   const ox=-G.cam.x, oy=-G.cam.y;
-  for(const a of G.arrows){ ctx.strokeStyle="#d8c8a0"; ctx.beginPath(); ctx.moveTo(a.x+ox,a.y+oy); ctx.lineTo(a.x+ox-a.vx*0.03,a.y+oy-a.vy*0.03); ctx.stroke(); }
+  for(const a of G.arrows){ if(!drawFxFrame("arrow", 0, a.x+ox, a.y+oy, 1, 1, Math.atan2(a.vy,a.vx))){ ctx.strokeStyle="#d8c8a0"; ctx.beginPath(); ctx.moveTo(a.x+ox,a.y+oy); ctx.lineTo(a.x+ox-a.vx*0.03,a.y+oy-a.vy*0.03); ctx.stroke(); } }
   for(const f of G.fx){
-    if(f.kind==="howl"){ ctx.strokeStyle="rgba(200,220,255,"+(1-f.t)+")"; ctx.beginPath(); ctx.arc(f.x+ox,f.y+oy,10+f.t*120,-2.6,-0.5); ctx.stroke(); }
-    if(f.kind==="hit"||f.kind==="splinter"){ ctx.fillStyle="rgba(255,230,200,"+(1-f.t)+")"; for(let k=0;k<6;k++) ctx.fillRect(f.x+ox+Math.cos(k)*f.t*30, f.y+oy+Math.sin(k*2)*f.t*20,2,2); }
+    const x=f.x+ox, y=f.y+oy, d=f.dir||1;
+    if(f.kind==="howl"){ if(!drawFxFrame("howl", f.t*4, x+d*16, y-8, d, Math.min(1,(1.2-f.t)*3))){ ctx.strokeStyle="rgba(200,220,255,"+(1-f.t)+")"; ctx.beginPath(); ctx.arc(x,y,10+f.t*120,-2.6,-0.5); ctx.stroke(); } }
+    else if(f.kind==="hit"||f.kind==="splinter"){ const n=f.kind==="hit"?"spark":"splinter";
+      if(f.t<0.5 ? !drawFxFrame(n, f.t*8, x, y, d) : false){ ctx.fillStyle="rgba(255,230,200,"+(1-f.t)+")"; for(let k=0;k<6;k++) ctx.fillRect(x+Math.cos(k)*f.t*30, y+Math.sin(k*2)*f.t*20,2,2); } }
+    else if(f.kind==="claw"){ if(f.t<0.3) drawFxFrame("claw", f.t/0.3*4, x, y, d); }
+    else if(f.kind==="bite"){ if(f.t<0.3) drawFxFrame("bite", f.t/0.3*3, x, y, d); }
+    else if(f.kind==="dust_land"){ if(f.t<0.4) drawFxFrame("dust_land", f.t/0.4*4, x, y-FX.dust_land[1]/2+1, 1); }
+    else if(f.kind==="dust_run"){ if(f.t<0.3) drawFxFrame("dust_run", f.t/0.3*3, x-d*8, y-FX.dust_run[1]/2+1, d); }
+    else if(f.kind==="arrowstuck"){ drawFxFrame("arrow", 1, x, y-3, f.dir, Math.min(1,(1.2-f.t)*4)); }
   }
 }
 function drawHUD(){
