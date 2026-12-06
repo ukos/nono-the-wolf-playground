@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>THE WOLF — Run, Haru, Run</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap" rel="stylesheet">
 <meta name="description" content="THE WOLF — Run, Haru, Run。退治を逃げ延びた狼の子ハルの旅。人と狼の姿を使い分け、村に紛れ、山に隠れ、棲める場所を探すメトロイドヴァニア。">
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -13,7 +16,7 @@
   :root{ --bg:#070a14; --panel:#10182b; --line:#2a3658; --ink:#e9e4d4; --sub:#93a3c0; --gold:#d8b45a; }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:#04060c}
-  body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:var(--ink)}
+  body,button{font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:var(--ink)}
   .wrap{width:100dvw;height:100dvh;background:var(--bg);
     padding:calc(10px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom));
     display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -109,7 +112,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.6.0</div>
+      <div class="ver2">v0.6.1</div>
     </div>
   </div>
   <div id="game">
@@ -546,7 +549,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.6.0";
+const VERSION = "v0.6.1";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
@@ -1860,7 +1863,7 @@ function drawCone(e){
   ctx.lineTo(ex+e.dir*range, ey-up); ctx.lineTo(ex+e.dir*range, ey+down); ctx.closePath(); ctx.fill();
 }
 function text(s,x,y,col,size,align){
-  ctx.fillStyle=col; ctx.font=(size||8)+"px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif";
+  ctx.fillStyle=col; ctx.font=(size>=10?"700 ":"500 ")+(size||8)+"px 'M PLUS Rounded 1c','Hiragino Maru Gothic ProN','Hiragino Kaku Gothic ProN',sans-serif";
   ctx.textAlign=align||"left"; ctx.textBaseline="middle"; ctx.fillText(s,x,y);
 }
 
