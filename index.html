@@ -109,7 +109,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.5.9</div>
+      <div class="ver2">v0.6.0</div>
     </div>
   </div>
   <div id="game">
@@ -546,7 +546,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.5.9";
+const VERSION = "v0.6.0";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
@@ -889,6 +889,12 @@ function applyGravity(P,dt){
 }
 function moveX(P,dt){
   const B=pBox(P); let nx = B.x + P.vx*dt;
+  if(boxHitsSolid(nx,B.y,B.w,B.h) && P.onGround && !P.crawl){
+    // a one-tile step of earth is walked up (the ground is drawn as a short slope there)
+    const foot=B.y+B.h, r=Math.floor((foot-1)/TILE), cx=Math.floor((P.vx>0 ? nx+B.w : nx)/TILE), t=tileAt(cx,r);
+    const lift = foot - r*TILE;
+    if((t==="#"||t==="h") && lift>0 && lift<=TILE+0.5 && !boxHitsSolid(nx, B.y-lift, B.w, B.h)){ P.y -= lift; P.stepT=0.12; P.x += nx - B.x; return; }
+  }
   if(boxHitsSolid(nx,B.y,B.w,B.h)){
     if(P.vx>0) nx = Math.floor((nx+B.w)/TILE)*TILE - B.w - 0.01; else nx = Math.floor(nx/TILE+1)*TILE + 0.01;
     if(boxHitsSolid(nx,B.y,B.w,B.h)) nx=B.x;
@@ -1022,7 +1028,7 @@ function doScent(){
   sfx("sniff");
   if(found){
     G.S.flags["rev:"+G.area.id]=true;
-    for(let r=0;r<ROWS;r++) for(let c=0;c<G.area.w;c++) if(G.grid[r][c]==="h") G.grid[r][c]="v";
+    for(let r=0;r<ROWS;r++) for(let c=0;c<G.area.w;c++) if(G.grid[r][c]==="h") G.grid[r][c]="v"; G.gridVer=(G.gridVer||0)+1;
     toast("匂いの抜け道を見つけた"); logEvent("reveal", G.area.id);
   } else toast("匂いの筋をたどる");
 }
@@ -1942,23 +1948,121 @@ function drawMid(A){
 }
 
 /* ---------------- tiles & world objects ---------------- */
+/* ---------------- natural ground ----------------
+   The ground is drawn once per area as one picture from the tile grid: the surface wanders a few
+   pixels, one-tile steps become short slopes, cliff faces and undersides are ragged, and the earth
+   has topsoil, strata, pebbles, roots, moss and grime, darker with depth. Collision stays on tiles
+   (one-tile steps are walked up, see moveX), so the picture never strays more than a few pixels. */
+const GROUND_LOOK = {   // grass/top, topsoil, deep earth, rock fleck, moss
+  forest:  { top:[62,96,58],  soil:[48,38,28], deep:[24,22,26], fleck:[78,72,66], moss:[44,72,46], grass:true },
+  ridge:   { top:[70,98,78],  soil:[44,44,50], deep:[24,26,34], fleck:[96,100,112], moss:[52,76,60], grass:true },
+  field:   { top:[100,96,52], soil:[64,50,32], deep:[30,26,22], fleck:[104,92,70], moss:[70,80,44], grass:true },
+  village: { top:[96,80,58],  soil:[60,48,36], deep:[28,24,22], fleck:[110,98,82], moss:[60,66,46], grass:false },
+  river:   { top:[58,92,66],  soil:[42,44,42], deep:[22,26,30], fleck:[90,96,100], moss:[44,76,60], grass:true },
+  marsh:   { top:[74,96,60],  soil:[40,40,30], deep:[22,24,22], fleck:[80,80,66], moss:[52,80,50], grass:true },
+  gorge:   { top:[60,80,62],  soil:[46,40,48], deep:[24,22,30], fleck:[100,94,110], moss:[50,74,56], grass:true },
+  mountain:{ top:[74,90,74],  soil:[46,46,52], deep:[24,26,32], fleck:[110,112,122], moss:[56,74,60], grass:true },
+  fort:    { top:[84,66,48],  soil:[56,42,30], deep:[28,22,20], fleck:[100,86,72], moss:[56,60,40], grass:false },
+  far:     { top:[86,104,90], soil:[50,52,60], deep:[26,28,36], fleck:[120,124,136], moss:[60,80,70], grass:true },
+  interior:{ top:[90,70,50],  soil:[58,44,32], deep:[30,24,20], fleck:[96,80,64], moss:[50,50,40], grass:false },
+};
+function hash2(x,y,s){ let h=(x*374761393 + y*668265263 + s*982451653)|0; h=(h^(h>>>13))*1274126177|0; return ((h^(h>>>16))>>>0)/4294967295; }
+function vnoise(x,y,sc,s){ const fx=x/sc, fy=y/sc, x0=Math.floor(fx), y0=Math.floor(fy), tx=fx-x0, ty=fy-y0, u=tx*tx*(3-2*tx), v=ty*ty*(3-2*ty);
+  const a=hash2(x0,y0,s), b=hash2(x0+1,y0,s), c=hash2(x0,y0+1,s), d=hash2(x0+1,y0+1,s); return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v; }
+function groundSolid(g,c,r){ if(r<0) return false; if(r>=ROWS) return true; if(c<0) c=0; if(c>=g[0].length) c=g[0].length-1; const t=g[r][c]; return t==="#"||t==="h"||t==="C"; }
+function buildGround(A, grid){
+  const W=A.w*TILE, H=ROWS*TILE, cv2=document.createElement("canvas"); cv2.width=W; cv2.height=H;
+  const g2=cv2.getContext("2d"), img=g2.createImageData(W,H), D=img.data, look=GROUND_LOOK[A.tone]||GROUND_LOOK.forest, seed=(A.index||0)*7+3;
+  // surface height per pixel column for every solid run whose top is open
+  const topAt = new Array(W);
+  for(let x=0;x<W;x++){
+    const c=Math.floor(x/TILE), fx=x-c*TILE, list=[];
+    for(let r=0;r<ROWS;r++){ if(!groundSolid(grid,c,r) || groundSolid(grid,c,r-1)) continue;
+      let y = r*TILE + (vnoise(x,0,9,seed)-0.5)*4 + (vnoise(x,0,3,seed+1)-0.5)*1.5;
+      // one-tile steps to the side become short slopes (the higher side spills down)
+      for(const dir of [-1,1]){
+        const cn=c+dir, edge = dir<0 ? fx : TILE-1-fx;     // distance to the boundary with that neighbour
+        if(edge>9) continue;
+        if(groundSolid(grid,cn,r-1) && !groundSolid(grid,cn,r-2) && !groundSolid(grid,c,r-1)){   // neighbour one higher: rise toward it
+          const k=(9-edge)/9; y -= k*k*TILE*0.5; }
+        else if(!groundSolid(grid,cn,r) && groundSolid(grid,cn,r+1)){   // neighbour one lower: round the lip
+          const k=(9-edge)/9; y += k*k*TILE*0.5; }
+      }
+      list.push(y);
+    }
+    topAt[x]=list;
+  }
+  for(let y=0;y<H;y++){
+    const r=Math.floor(y/TILE), fy=y-r*TILE;
+    for(let x=0;x<W;x++){
+      const c=Math.floor(x/TILE), fx=x-c*TILE;
+      let solid=groundSolid(grid,c,r), surf=null;
+      // the nearest surface above this pixel in this column
+      for(const sy of topAt[x]) if(sy-TILE*0.6<=y && (surf===null || sy>surf)) surf=sy;
+      if(surf!==null && y<surf) solid=false;
+      if(surf!==null && y>=surf && !solid && y<surf+TILE*0.6) solid=true;    // a slope rising into the cell above
+      if(solid){
+        // ragged faces: open sides and undersides are bitten in a little
+        if(!groundSolid(grid,c-1,r) && fx < vnoise(0,y+c*31,5,seed+2)*4 + vnoise(0,y+c*31,16,seed+17)*5) solid=false;
+        if(!groundSolid(grid,c+1,r) && TILE-1-fx < vnoise(1,y+c*29,5,seed+3)*4 + vnoise(1,y+c*29,16,seed+18)*5) solid=false;
+        if(!groundSolid(grid,c,r+1) && r<ROWS-1 && TILE-1-fy < vnoise(x,1,4,seed+4)*5) solid=false;
+      }
+      if(!solid) continue;
+      const depth = surf!==null ? y-surf : 40 + fy;
+      if(grid[r][Math.min(c,grid[0].length-1)]==="C"){   // a climbable rock face: grey stone, cracks, ledges for the claws
+        const n=vnoise(x,y,5,seed+20), crack = Math.abs(vnoise(x*3,y*0.25,6,seed+21)-0.5)<0.035, ledge = (fy%8===0) && hash2(c,y,seed+22)>0.4;
+        let v = 0.75+0.4*n; if(crack) v*=0.45; if(ledge) v*=1.35;
+        const rc = look.fleck.map((q,i)=>(q*0.55+look.deep[i]*0.45)*v);
+        const o=(y*W+x)*4; D[o]=Math.min(255,rc[0]); D[o+1]=Math.min(255,rc[1]); D[o+2]=Math.min(255,rc[2]); D[o+3]=255; continue; }
+      const n1=vnoise(x,y,6,seed+5), n2=vnoise(x,y,2,seed+6), strata=Math.sin((y+vnoise(x,0,24,seed+7)*10)*0.45);
+      let col;
+      if(depth<2.5 && look.grass) col=look.top.map(v=>v*(0.85+0.3*n2));
+      else if(depth<2.5) col=look.top.map(v=>v*(0.8+0.3*n2));
+      else if(depth<7) { const k=(depth-2.5)/4.5; col=look.top.map((v,i)=>v*(1-k)*0.8+look.soil[i]*k); }
+      else { const k=Math.min(1,(depth-7)/40); col=look.soil.map((v,i)=>v*(1-k)+look.deep[i]*k); }
+      let m = 0.78+0.32*n1+0.06*strata;
+      m *= 0.85+0.3*vnoise(x,y,28,seed+15);                                                // broad patches
+      const st=vnoise(x,y*1.6,9,seed+16);                                                    // stones set in the earth
+      if(depth>5 && st>0.82){ const k=Math.min(1,(st-0.82)*9); col=col.map((v,i)=>v*(1-k*0.6)+look.fleck[i]*0.6*k*(0.7+0.3*n2)); if(st<0.85) m*=0.7; }
+      else if(depth>6 && hash2(x>>1,y>>1,seed+8)>0.997) col=look.fleck.map(v=>v*0.8);       // grit
+      if(depth>4 && vnoise(x,y,11,seed+9)>0.78) col=col.map((v,i)=>v*0.7+look.moss[i]*0.3); // moss
+      if(vnoise(x,y,17,seed+10)<0.2) m*=0.82;                                               // grime
+      // shade toward open faces (rim) and with depth
+      const rim = (!groundSolid(grid,c-1,r)&&fx<3)||(!groundSolid(grid,c+1,r)&&fx>TILE-4) ? 0.8 : 1;
+      m *= rim * (1-Math.min(0.35,depth/260));
+      const o=(y*W+x)*4; D[o]=Math.min(255,col[0]*m); D[o+1]=Math.min(255,col[1]*m); D[o+2]=Math.min(255,col[2]*m); D[o+3]=255;
+    }
+  }
+  g2.putImageData(img,0,0);
+  // grass tufts and roots
+  if(look.grass){
+    for(let x=0;x<W;x+=1){ for(const sy of topAt[x]){ if(hash2(x,7,seed)>0.55) continue;
+      const h=1+Math.floor(hash2(x,9,seed)*4), shade=0.7+0.5*hash2(x,11,seed);
+      g2.fillStyle="rgb("+look.top.map(v=>Math.min(255,v*shade*1.1)|0).join(",")+")"; g2.fillRect(x, Math.round(sy)-h, 1, h); } }
+  } else {
+    for(let x=0;x<W;x+=1){ for(const sy of topAt[x]){ if(hash2(x,13,seed)>0.06) continue;
+      g2.fillStyle="rgba(150,130,100,0.6)"; g2.fillRect(x, Math.round(sy)-1, 2, 1); } }   // gravel on beaten earth
+  }
+  for(let c=0;c<A.w;c++) for(let r=1;r<ROWS-1;r++){            // roots hanging from undersides
+    if(!(groundSolid(grid,c,r) && !groundSolid(grid,c,r+1)) || hash2(c,r,seed+12)>0.45) continue;
+    const x=c*TILE+4+Math.floor(hash2(c,r,seed+13)*8), len=3+Math.floor(hash2(c,r,seed+14)*7);
+    g2.fillStyle="rgba(70,52,36,0.85)"; for(let k=0;k<len;k++) g2.fillRect(x+Math.round(Math.sin(k*0.9)*0.8), (r+1)*TILE-2+k, 1, 1);
+  }
+  return cv2;
+}
 function drawTiles(){
   if(G.area.noTiles) return;
   const A=G.area, c0=Math.max(0,Math.floor(G.cam.x/TILE)), c1=Math.min(A.w-1,c0+Math.ceil(VW/TILE)+1);
   const ox=-G.cam.x, oy=-G.cam.y;
+  if(!G.groundImg || G.groundFor!==A.id+":"+(G.gridVer||0)){ G.groundImg=buildGround(A, G.grid); G.groundFor=A.id+":"+(G.gridVer||0); }
+  ctx.drawImage(G.groundImg, Math.floor(G.cam.x), Math.floor(G.cam.y), VW+1, VH+1, ox+Math.floor(G.cam.x), oy+Math.floor(G.cam.y), VW+1, VH+1);
   for(let r=0;r<ROWS;r++) for(let c=c0;c<=c1;c++){
     const t=G.grid[r][c]; if(t===".") continue;
     const x=c*TILE+ox, y=r*TILE+oy;
-    const topOpen = r>0 && !isSolid(G.grid[r-1][c]) && G.grid[r-1][c]!=="=";
     if(t==="#"||t==="h"){
-      rect(x,y,TILE,TILE,"#141a30");
-      if(topOpen) { rect(x,y,TILE,3,"#2c4a4a"); rect(x,y+3,TILE,1,"#1c2c38"); }
-      else if((c+r)%3===0) rect(x+5,y+6,2,2,"#1c2340");
       if(t==="h" && G.P.scentT>0){ ctx.strokeStyle="rgba(240,200,120,"+(0.5+0.3*Math.sin(G.time*6))+")"; ctx.strokeRect(x+1,y+1,TILE-2,TILE-2); }
     } else if(t==="v"){
       rect(x,y,TILE,TILE,"#0a0d1a"); rect(x,y,TILE,2,"#1d2440");
-    } else if(t==="C"){
-      rect(x,y,TILE,TILE,"#2a3048"); rect(x+3,y+2,1,10,"#5a6488"); rect(x+7,y+4,1,9,"#5a6488"); rect(x+11,y+1,1,10,"#5a6488");
     } else if(t==="="){
       rect(x,y,TILE,4,"#6a4a2e"); rect(x,y+4,TILE,1,"#3a2818");
     } else if(t==="F"){                    // fence / palisade posts
@@ -1967,8 +2071,13 @@ function drawTiles(){
       rect(x+1,y,6,TILE,"#5c4128"); rect(x+9,y,6,TILE,"#5c4128"); rect(x,y+6,TILE,2,"#3a2816");
     } else if(t==="D"){
       rect(x,y,TILE,TILE,"#4c3a26"); rect(x+2,y+2,TILE-4,TILE-4,"#5e4830"); if(c%2===0) rect(x+TILE-3,y+7,2,2,"#c8a050");
-    } else if(t==="w"){
-      rect(x,y,TILE,TILE,"#122a5a"); rect(x+((G.time*20+c*5)%TILE),y+(r===15?1:6),5,1,"#3a6ab0");
+    } else if(t==="w"){                    // water: deepening blue, a moving surface, glints of moonlight
+      const surf = r>0 && G.grid[r-1][c]!=="w";
+      const g=ctx.createLinearGradient(0,y,0,y+TILE); g.addColorStop(0, surf?"rgba(34,70,120,0.88)":"rgba(20,44,90,0.92)"); g.addColorStop(1,"rgba(10,22,52,0.95)");
+      ctx.fillStyle=g; ctx.fillRect(x,y,TILE,TILE);
+      if(surf){ for(let k=0;k<TILE;k++){ const wx=c*TILE+k, wy=Math.round(Math.sin(wx*0.25+G.time*2.2)*1.2+Math.sin(wx*0.07-G.time)*0.8);
+          ctx.fillStyle="rgba(120,170,230,0.55)"; ctx.fillRect(x+k,y+1+wy,1,1); }
+        if(hash2(c,Math.floor(G.time*2),5)>0.7){ ctx.fillStyle="rgba(230,240,255,0.7)"; ctx.fillRect(x+Math.floor(hash2(c,Math.floor(G.time*3),6)*12),y+2,2,1); } }
     }
   }
   // moon light shafts
@@ -2037,7 +2146,9 @@ function drawHidesFront(){
 }
 function drawPlayer(){
   const P=G.P, F=FORMS[P.form], ox=-G.cam.x, oy=-G.cam.y;
-  const x=P.x+F.w/2+ox, y=P.y+F.h+oy;
+  // walking up a one-tile step: the body eases up the slope instead of popping
+  if(P._dy===undefined || !P.onGround || Math.abs(P.y-P._dy)>TILE+1) P._dy=P.y; else P._dy += (P.y-P._dy)*0.3;
+  const x=P.x+F.w/2+ox, y=P._dy+F.h+oy;
   if(P.inv>0 && Math.floor(P.inv*12)%2===0) return;
   tintBegin();
   ctx.save();
@@ -2175,84 +2286,139 @@ function mapLayout(){
   const top=L.slice(0,5), low=L.slice(5);
   const width = row => row.reduce((a,A)=>a+A.w*sx,0)+gap*(row.length-1);
   let x=(VW-width(top))/2;                                     // upper row: left to right
-  for(const A of top){ out.push({A, x, y:70, w:A.w*sx, h, sx, sy:h/(ROWS-R0), row:0}); x+=A.w*sx+gap; }
+  for(const A of top){ out.push({A, x, y:76, w:A.w*sx, h, sx, sy:h/(ROWS-R0), row:0}); x+=A.w*sx+gap; }
   let xr = x-gap;                                               // lower row: back from the right edge
-  for(const A of low){ const w=A.w*sx; out.push({A, x:xr-w, y:160, w, h, sx, sy:h/(ROWS-R0), row:1}); xr-=w+gap; }
+  for(const A of low){ const w=A.w*sx; out.push({A, x:xr-w, y:170, w, h, sx, sy:h/(ROWS-R0), row:1}); xr-=w+gap; }
   G._mapLayout=out; return out;
 }
+function rrPath(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function pawPrint(x,y,a,col){ // a small paw: pad and three toes, turned along the road
+  ctx.save(); ctx.translate(x,y); ctx.rotate(a); ctx.scale(1.5,1.5); ctx.fillStyle=col;
+  ctx.beginPath(); ctx.ellipse(0,0.6,1.3,1.1,0,0,7); ctx.fill();
+  for(const [tx,ty] of [[-1.4,-1],[0,-1.7],[1.4,-1]]){ ctx.beginPath(); ctx.arc(tx,ty,0.6,0,7); ctx.fill(); }
+  ctx.restore();
+}
 function drawMap(){
-  const S=G.S, now=performance.now(), t0=G.mapOpenT||now, open=Math.min(1,(now-t0)/350);
-  // backdrop: night sky
-  const bg=ctx.createLinearGradient(0,0,0,VH); bg.addColorStop(0,"#060a1a"); bg.addColorStop(1,"#02030a");
+  const S=G.S, now=performance.now(), t0=G.mapOpenT||now, open=Math.min(1,(now-t0)/450);
+  // ---- night sky, moon and a framed page ----
+  const bg=ctx.createLinearGradient(0,0,0,VH); bg.addColorStop(0,"#0a1030"); bg.addColorStop(0.6,"#060a1e"); bg.addColorStop(1,"#03040c");
   ctx.fillStyle=bg; ctx.fillRect(0,0,VW,VH);
-  for(let k=0;k<40;k++){ const x=(k*97)%VW, y=(k*53)%120+6, a=0.25+0.25*Math.sin(now/600+k); ctx.fillStyle="rgba(200,210,255,"+a.toFixed(2)+")"; ctx.fillRect(x,y,1,1); }
+  for(let k=0;k<70;k++){ const x=(k*97+13)%VW, y=(k*53)%VH, a=0.15+0.3*Math.max(0,Math.sin(now/700+k*1.7)); ctx.fillStyle="rgba(210,220,255,"+a.toFixed(2)+")"; ctx.fillRect(x,y,1,1); }
+  const mx=VW-70, my=46, glow=ctx.createRadialGradient(mx,my,4,mx,my,60); glow.addColorStop(0,"rgba(240,236,210,0.35)"); glow.addColorStop(1,"rgba(240,236,210,0)");
+  ctx.fillStyle=glow; ctx.fillRect(mx-60,my-60,120,120);
+  ctx.fillStyle="#ece6cc"; ctx.beginPath(); ctx.arc(mx,my,13,0,7); ctx.fill();
+  ctx.fillStyle="rgba(180,176,150,0.5)"; for(const [dx,dy,r] of [[-4,-3,2.5],[3,2,2],[-2,5,1.5],[5,-5,1.2]]){ ctx.beginPath(); ctx.arc(mx+dx,my+dy,r,0,7); ctx.fill(); }
+  // drifting mist along the bottom
+  for(let k=0;k<6;k++){ const x=((k*90+now/80)%(VW+120))-60, y=VH-30-(k%3)*10, g=ctx.createRadialGradient(x,y,2,x,y,60);
+    g.addColorStop(0,"rgba(120,140,190,0.10)"); g.addColorStop(1,"rgba(120,140,190,0)"); ctx.fillStyle=g; ctx.fillRect(x-60,y-60,120,120); }
+  // frame: double gold line with corner knots
+  ctx.strokeStyle="rgba(212,180,110,0.55)"; ctx.lineWidth=1; rrPath(6.5,6.5,VW-13,VH-13,6); ctx.stroke();
+  ctx.strokeStyle="rgba(212,180,110,0.25)"; rrPath(10.5,10.5,VW-21,VH-21,4); ctx.stroke();
+  for(const [cx,cy] of [[8,8],[VW-8,8],[8,VH-8],[VW-8,VH-8]]){ ctx.fillStyle="rgba(230,200,130,0.8)"; ctx.save(); ctx.translate(cx,cy); ctx.rotate(Math.PI/4); ctx.fillRect(-2.5,-2.5,5,5); ctx.restore(); }
+
   const lay=mapLayout();
   const here = G.area.sub ? AREAS.byId[G.area.back.area] : G.area;
-  // totals
-  let seenAll=0, all=0; for(const o of lay){ const s=seenCols(o.A); all+=o.A.w; for(const v of s) seenAll+=v; }
+  let seenAll=0, all=0; for(const o of lay){ const sc=seenCols(o.A); all+=o.A.w; for(const v of sc) seenAll+=v; }
   const pct=Math.round(seenAll/all*100);
-  text("地図", 14, 16, "#f0e2b0", 12);
-  text(here.name, 48, 16, "#c8d0e8", 9);
-  text("探索 "+pct+"%", 14, 38, "#f0e2b0", 9);
-  // abilities found
-  AB_ORDER.forEach(([k,ch],i)=>{ const x=70+i*15, y=38, got=S.abilities[k];
-    ctx.fillStyle = got ? "rgba(240,200,110,0.95)" : "rgba(60,70,100,0.6)"; ctx.beginPath(); ctx.arc(x+5,y,6,0,7); ctx.fill();
-    text(got?ch:"・", x+5, y+0.5, got?"#1a1408":"#8a94b0", 7, "center"); });
-  // the road between areas
+  // ---- title ----
+  ctx.save(); ctx.shadowColor="rgba(255,215,140,0.6)"; ctx.shadowBlur=6; text("ハルの旅路", 20, 22, "#f3e2b2", 12); ctx.restore();
+  text("いま ── "+here.name, 92, 22, "#c8d0e8", 8);
+  text("歩いた土地 "+pct+"%", 20, 42, "#d8c8a0", 8);
+  AB_ORDER.forEach(([k,ch],i)=>{ const x=96+i*15, y=42, got=S.abilities[k];
+    if(got){ ctx.save(); ctx.shadowColor="rgba(255,210,120,0.9)"; ctx.shadowBlur=5; }
+    ctx.fillStyle = got ? "rgba(240,200,110,0.95)" : "rgba(50,58,90,0.7)"; ctx.beginPath(); ctx.arc(x+5,y,5.5,0,7); ctx.fill();
+    if(got) ctx.restore();
+    text(got?ch:"", x+5, y+0.5, "#1a1408", 7, "center"); });
+
+  // ---- the road: paw prints between the lands ----
   for(let k=0;k<lay.length-1;k++){
-    const a=lay[k], b=lay[k+1], va=seenCols(a.A).includes(1), vb=seenCols(b.A).includes(1);
-    ctx.strokeStyle = vb ? "rgba(240,210,140,0.7)" : "rgba(120,130,170,0.35)"; ctx.setLineDash(vb?[]:[2,2]); ctx.lineWidth=1;
-    ctx.beginPath();
-    if(a.row===b.row){ const y=a.y+a.h*0.75; const x1=a.row===0?a.x+a.w:a.x, x2=a.row===0?b.x:b.x+b.w; ctx.moveTo(x1,y); ctx.lineTo(x2,y); }
-    else { const x=a.x+a.w-4; ctx.moveTo(x,a.y+a.h); ctx.lineTo(x,b.y); }
-    ctx.stroke(); ctx.setLineDash([]);
+    const a=lay[k], b=lay[k+1], vb=seenCols(b.A).includes(1);
+    let x1,y1,x2,y2,cxp,cyp;
+    if(a.row===b.row){ y1=a.y+a.h*0.72; x1=a.row===0?a.x+a.w:a.x; x2=a.row===0?b.x:b.x+b.w; y2=y1; cxp=(x1+x2)/2; cyp=y1-8; }
+    else { x1=a.x+a.w-8; y1=a.y+a.h; x2=b.x+b.w-8; y2=b.y; cxp=x1+26; cyp=(y1+y2)/2; }
+    const n = Math.max(3, Math.round(Math.hypot(x2-x1,y2-y1)/7));
+    for(let i=1;i<n;i++){ const t=i/n, u=1-t, x=u*u*x1+2*u*t*cxp+t*t*x2, y=u*u*y1+2*u*t*cyp+t*t*y2;
+      const dx=2*u*(cxp-x1)+2*t*(x2-cxp), dy=2*u*(cyp-y1)+2*t*(y2-cyp), ang=Math.atan2(dy,dx)+Math.PI/2, side=(i%2?1.6:-1.6);
+      const lit = vb ? 0.6+0.4*Math.sin(now/300 - i*0.7) : 0.25;
+      pawPrint(x+Math.cos(ang-Math.PI/2+Math.PI/2)*0+side*Math.cos(ang), y+side*Math.sin(ang), ang, vb ? "rgba(240,210,140,"+lit.toFixed(2)+")" : "rgba(130,140,180,"+lit+")"); }
   }
+  // ---- the lands ----
   lay.forEach((o,k)=>{
-    const A=o.A, seen=seenCols(A), visited=seen.includes(1), appear=Math.max(0,Math.min(1,open*3-k*0.18));
+    const A=o.A, seen=seenCols(A), visited=seen.includes(1), appear=Math.max(0,Math.min(1,open*3-k*0.2));
     if(appear<=0) return;
     ctx.save(); ctx.globalAlpha=appear;
-    const tone=MAP_TONE[A.tone]||"#56607a";
-    // fog body
-    ctx.fillStyle = visited ? "rgba(14,20,40,0.9)" : "rgba(10,14,28,0.85)"; ctx.fillRect(o.x,o.y,o.w,o.h);
-    // seen terrain, column runs
-    const img=mapTerrain(A); ctx.imageSmoothingEnabled=false;
-    let x=0; while(x<A.w){ if(!seen[x]){ x++; continue; } let e=x; while(e<A.w && seen[e]) e++;
-      ctx.drawImage(img, x,MAP_R0,e-x,ROWS-MAP_R0, o.x+x*o.sx, o.y, (e-x)*o.sx, o.h); x=e; }
+    const tone=MAP_TONE[A.tone]||"#56607a", R=6;
+    if(A===here){ const g=ctx.createRadialGradient(o.x+o.w/2,o.y+o.h/2,10,o.x+o.w/2,o.y+o.h/2,o.w*0.8);
+      g.addColorStop(0,"rgba(255,215,122,"+(0.16+0.06*Math.sin(now/400)).toFixed(3)+")"); g.addColorStop(1,"rgba(255,215,122,0)"); ctx.fillStyle=g; ctx.fillRect(o.x-40,o.y-40,o.w+80,o.h+80); }
+    ctx.save(); rrPath(o.x,o.y,o.w,o.h,R); ctx.clip();
+    if(visited){
+      // the land's own picture, dim like a memory
+      const img=bgImage(A.bg); ctx.fillStyle="#0a1024"; ctx.fillRect(o.x,o.y,o.w,o.h);
+      if(img){ const ih=o.h*1.25, iw=img.width*ih/img.height; ctx.globalAlpha=appear*0.9; ctx.drawImage(img, o.x+(o.w-iw)/2, o.y-o.h*0.15, iw, ih); ctx.globalAlpha=appear; }
+      ctx.fillStyle="rgba(6,10,28,0.22)"; ctx.fillRect(o.x,o.y,o.w,o.h);
+      const im=mapTerrain(A); ctx.imageSmoothingEnabled=false; ctx.globalAlpha=appear*0.72;   // the ground lies over the picture, lightly
+      let x=0; while(x<A.w){ if(!seen[x]){ x++; continue; } let e=x; while(e<A.w && seen[e]) e++;
+        ctx.drawImage(im, x,MAP_R0,e-x,ROWS-MAP_R0, o.x+x*o.sx, o.y, (e-x)*o.sx, o.h); x=e; }
+      ctx.globalAlpha=appear;
+      // fog over the unseen columns, soft-edged
+      x=0; while(x<A.w){ if(seen[x]){ x++; continue; } let e=x; while(e<A.w && !seen[e]) e++;
+        const fx=o.x+x*o.sx, fw=(e-x)*o.sx; ctx.fillStyle="rgba(14,18,36,0.88)"; ctx.fillRect(fx,o.y,fw,o.h);
+        for(let m=0;m<3;m++){ const cxm=fx+fw*((m+0.5)/3)+Math.sin(now/900+m+x)*3, g=ctx.createRadialGradient(cxm,o.y+o.h*0.5,2,cxm,o.y+o.h*0.5,o.h*0.7);
+          g.addColorStop(0,"rgba(110,120,160,0.20)"); g.addColorStop(1,"rgba(110,120,160,0)"); ctx.fillStyle=g; ctx.fillRect(fx,o.y,fw,o.h); }
+        x=e; }
+    } else {
+      ctx.fillStyle="rgba(12,16,34,0.92)"; ctx.fillRect(o.x,o.y,o.w,o.h);
+      for(let m=0;m<4;m++){ const cxm=o.x+o.w*((m+0.5)/4)+Math.sin(now/1100+m*2+k)*6, cym=o.y+o.h*(0.4+0.2*Math.sin(m+k)), g=ctx.createRadialGradient(cxm,cym,2,cxm,cym,o.h*0.8);
+        g.addColorStop(0,"rgba(120,130,175,0.22)"); g.addColorStop(1,"rgba(120,130,175,0)"); ctx.fillStyle=g; ctx.fillRect(o.x,o.y,o.w,o.h); }
+    }
+    // inner vignette
+    const vg=ctx.createRadialGradient(o.x+o.w/2,o.y+o.h/2,o.h*0.3,o.x+o.w/2,o.y+o.h/2,o.w*0.62);
+    vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(2,3,10,0.6)"); ctx.fillStyle=vg; ctx.fillRect(o.x,o.y,o.w,o.h);
+    ctx.restore();
     // frame
-    if(A===here){ ctx.shadowColor="rgba(255,215,122,0.8)"; ctx.shadowBlur=6+3*Math.sin(now/300); }
-    ctx.strokeStyle = A===here ? "#ffd77a" : visited ? tone : "rgba(90,100,140,0.5)"; ctx.lineWidth = A===here ? 1.5 : 1;
-    if(!visited) ctx.setLineDash([3,2]); ctx.strokeRect(o.x+0.5,o.y+0.5,o.w-1,o.h-1); ctx.setLineDash([]); ctx.shadowBlur=0;
-    text(visited ? A.name : "？？？", o.x+o.w/2, o.y-6, A===here?"#ffd77a":visited?"#d8d0b8":"#5a6480", 8, "center");
-    if(!visited){ text("？", o.x+o.w/2, o.y+o.h/2, "rgba(140,150,190,"+(0.35+0.25*Math.sin(now/400+k)).toFixed(2)+")", 14, "center"); ctx.restore(); return; }
+    if(A===here){ ctx.shadowColor="rgba(255,215,122,0.9)"; ctx.shadowBlur=7+3*Math.sin(now/300); }
+    ctx.strokeStyle = A===here ? "#ffd77a" : visited ? tone : "rgba(90,100,140,0.45)"; ctx.lineWidth = A===here ? 1.5 : 1;
+    rrPath(o.x+0.5,o.y+0.5,o.w-1,o.h-1,R); ctx.stroke(); ctx.shadowBlur=0;
+    // name plate
+    const label = visited ? A.name : "まだ知らない土地", lw = label.length*8+12;
+    ctx.fillStyle = visited ? "rgba(8,12,30,0.85)" : "rgba(8,12,30,0.6)"; rrPath(o.x+o.w/2-lw/2, o.y-15, lw, 12, 6); ctx.fill();
+    ctx.strokeStyle = A===here ? "rgba(255,215,122,0.8)" : visited ? "rgba(200,180,130,0.45)" : "rgba(90,100,140,0.35)"; ctx.stroke();
+    text(label, o.x+o.w/2, o.y-8.5, A===here?"#ffe7a8":visited?"#e2d8bc":"#5c6684", 8, "center");
+    if(!visited){ text("？", o.x+o.w/2, o.y+o.h/2, "rgba(170,180,220,"+(0.3+0.25*Math.sin(now/450+k)).toFixed(2)+")", 16, "center"); ctx.restore(); return; }
     const px = c => o.x + (c+0.5)*o.sx, py = r => o.y + (r-MAP_R0)*o.sy;
-    // rest places
-    if(A.rest && seen[A.rest.c]){ const x=px(A.rest.c), y=py(GROUND)-3;
-      ctx.fillStyle="#f0a040"; ctx.beginPath(); ctx.moveTo(x,y-5); ctx.lineTo(x+3,y); ctx.lineTo(x-3,y); ctx.fill(); }
-    // gates: lit while still closed to Haru, dim once passed
+    // rest places: a small fire
+    if(A.rest && seen[A.rest.c]){ const x=px(A.rest.c)+3, y=py(GROUND)-2, f=1+0.15*Math.sin(now/120);
+      const g=ctx.createRadialGradient(x,y-2,0,x,y-2,8); g.addColorStop(0,"rgba(255,170,80,0.55)"); g.addColorStop(1,"rgba(255,170,80,0)"); ctx.fillStyle=g; ctx.fillRect(x-8,y-10,16,16);
+      ctx.fillStyle="#ff9a3c"; ctx.beginPath(); ctx.moveTo(x,y-5*f); ctx.quadraticCurveTo(x+3,y-1,x,y); ctx.quadraticCurveTo(x-3,y-1,x,y-5*f); ctx.fill(); }
+    // gates
     for(const g of gatesOf(A)){ if(!seen[g.c] && !S.explore.gatesSeen[A.id+":"+g.c]) continue;
-      const open2 = gateOpen(A,g), x=px(g.c), y=o.y-0+o.h*0.35;
-      ctx.fillStyle = open2 ? "rgba(90,110,150,0.7)" : "rgba(230,120,70,"+(0.75+0.25*Math.sin(now/300+g.c)).toFixed(2)+")";
-      ctx.beginPath(); ctx.arc(x,y,4.2,0,7); ctx.fill();
-      text(g.icon, x, y+0.5, open2?"#c0c8e0":"#fff4e0", 6, "center"); }
-    // something waits here (an ability not yet learned)
-    for(const p of A.pickups){ if(!seen[p.c] || S.abilities[p.ab]) continue; const x=px(p.c), y=py(GROUND)-6;
-      text("？", x, y-2+Math.sin(now/250+p.c)*1.2, "#fff2b0", 8, "center"); }
-    // the far end of the journey
-    for(const z of A.ends){ if(!seen[z.c0]) continue; text("★", px(z.c0), py(GROUND)-6, "#ffd77a", 8, "center"); }
-    // Haru
+      const passed = gateOpen(A,g), x=px(g.c), y=o.y+o.h*0.3;
+      if(!passed){ const gg=ctx.createRadialGradient(x,y,0,x,y,9); gg.addColorStop(0,"rgba(255,140,80,"+(0.45+0.25*Math.sin(now/280+g.c)).toFixed(2)+")"); gg.addColorStop(1,"rgba(255,140,80,0)"); ctx.fillStyle=gg; ctx.fillRect(x-9,y-9,18,18); }
+      ctx.fillStyle = passed ? "rgba(70,84,120,0.8)" : "#e8783e"; ctx.beginPath(); ctx.arc(x,y,4.2,0,7); ctx.fill();
+      ctx.strokeStyle = passed ? "rgba(140,150,190,0.6)" : "#ffd2a0"; ctx.lineWidth=0.8; ctx.stroke();
+      text(g.icon, x, y+0.5, passed?"#aab4d0":"#fff4e0", 6, "center"); }
+    // something waits here
+    for(const p of A.pickups){ if(!seen[p.c] || S.abilities[p.ab]) continue; const x=px(p.c), y=py(GROUND)-8+Math.sin(now/250+p.c)*1.5;
+      const g=ctx.createRadialGradient(x,y,0,x,y,8); g.addColorStop(0,"rgba(255,240,170,0.6)"); g.addColorStop(1,"rgba(255,240,170,0)"); ctx.fillStyle=g; ctx.fillRect(x-8,y-8,16,16);
+      text("？", x, y, "#fff6c8", 8, "center"); }
+    for(const z of A.ends){ if(!seen[z.c0]) continue; ctx.save(); ctx.shadowColor="#ffd77a"; ctx.shadowBlur=6; text("★", px(z.c0), py(GROUND)-7, "#ffe7a8", 9, "center"); ctx.restore(); }
+    // Haru: a small light that breathes
     if(A===here){ const pxw = G.area.sub ? G.area.back.c*TILE : G.P.x+FORMS[G.P.form].w/2, c=pxw/TILE;
-      const x=px(c), y=G.area.sub ? py(GROUND)-2 : Math.min(o.y+o.h-2, py((G.P.y+FORMS[G.P.form].h)/TILE)-2);
-      const ph=(now%1200)/1200; ctx.strokeStyle="rgba(255,120,90,"+(1-ph).toFixed(2)+")"; ctx.beginPath(); ctx.arc(x,y,2+ph*8,0,7); ctx.stroke();
-      ctx.fillStyle="#ff6a50"; ctx.beginPath(); ctx.arc(x,y,2.4,0,7); ctx.fill(); }
+      const x=px(c), y=G.area.sub ? py(GROUND)-2 : Math.min(o.y+o.h-3, py((G.P.y+FORMS[G.P.form].h)/TILE)-3);
+      const ph=(now%1400)/1400;
+      ctx.strokeStyle="rgba(255,150,110,"+(0.9*(1-ph)).toFixed(2)+")"; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(x,y,2+ph*10,0,7); ctx.stroke();
+      const g=ctx.createRadialGradient(x,y,0,x,y,6); g.addColorStop(0,"rgba(255,220,180,1)"); g.addColorStop(0.4,"rgba(255,120,80,0.9)"); g.addColorStop(1,"rgba(255,120,80,0)");
+      ctx.fillStyle=g; ctx.fillRect(x-6,y-6,12,12); }
     ctx.restore();
   });
-  // legend
-  ctx.fillStyle="rgba(230,120,70,0.9)"; ctx.beginPath(); ctx.arc(18,VH-18,4,0,7); ctx.fill();
-  text("まだ通れない所", 26, VH-18, "#a8b0c8", 7);
-  text("？", 96, VH-18, "#fff2b0", 8, "center"); text("何かある", 104, VH-18, "#a8b0c8", 7);
-  ctx.fillStyle="#f0a040"; ctx.beginPath(); ctx.moveTo(150,VH-22); ctx.lineTo(153,VH-16); ctx.lineTo(147,VH-16); ctx.fill(); text("休み場", 158, VH-18, "#a8b0c8", 7);
-  ctx.fillStyle="#ff6a50"; ctx.beginPath(); ctx.arc(196,VH-18,2.4,0,7); ctx.fill(); text("ハル", 202, VH-18, "#a8b0c8", 7);
-  text("（地図をもう一度押すと閉じる）", VW-14, VH-18, "#6a7490", 7, "right");
+  // ---- legend ----
+  const ly=VH-22;
+  ctx.fillStyle="#e8783e"; ctx.beginPath(); ctx.arc(24,ly,3.5,0,7); ctx.fill(); text("まだ通れない", 31, ly, "#a8b0c8", 7);
+  text("？", 90, ly, "#fff6c8", 8, "center"); text("何かある", 97, ly, "#a8b0c8", 7);
+  ctx.fillStyle="#ff9a3c"; ctx.beginPath(); ctx.moveTo(140,ly-4); ctx.quadraticCurveTo(143,ly,140,ly+1); ctx.quadraticCurveTo(137,ly,140,ly-4); ctx.fill(); text("休み場", 146, ly, "#a8b0c8", 7);
+  pawPrint(184,ly,0,"rgba(240,210,140,0.9)"); text("歩いた道", 190, ly, "#a8b0c8", 7);
+  ctx.fillStyle="#ff7a50"; ctx.beginPath(); ctx.arc(236,ly,2.4,0,7); ctx.fill(); text("ハル", 242, ly, "#a8b0c8", 7);
+  text("地図をもう一度押すと閉じる", VW-20, ly, "#6a7490", 7, "right");
 }
 // a gate counts as passed once Haru has what it asks for
 function gateOpen(A,g){
