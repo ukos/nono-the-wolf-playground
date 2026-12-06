@@ -103,7 +103,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.4.6</div>
+      <div class="ver2">v0.4.7</div>
     </div>
   </div>
   <div id="game">
@@ -239,6 +239,7 @@ bgmBtnEl.addEventListener("click", (e)=>{
   if(bgmOn) resumeRetry();
   bgmBtnEl.textContent = bgmOn ? "♪" : "―";
 });
+const ANIM_META = {"H_idle":{"n":11,"fw":31,"fh":87,"ax":15.3,"ay":86.1,"ref":84,"fps":12,"loop":true},"H_walk":{"n":11,"fw":46,"fh":86,"ax":22.7,"ay":85.8,"ref":84,"fps":12,"loop":true},"H_run":{"n":14,"fw":55,"fh":86,"ax":27.5,"ay":85.2,"ref":84,"fps":12,"loop":true},"H_jump":{"n":11,"fw":51,"fh":88,"ax":24.2,"ay":87.6,"ref":84,"fps":12,"loop":false},"H_hide":{"n":6,"fw":43,"fh":65,"ax":14.5,"ay":64.4,"ref":84,"fps":12,"loop":true},"H_breath":{"n":6,"fw":43,"fh":67,"ax":14.8,"ay":66.5,"ref":84,"fps":12,"loop":true},"W_idle":{"n":9,"fw":91,"fh":85,"ax":42.3,"ay":85.0,"ref":84,"fps":12,"loop":true},"W_walk":{"n":12,"fw":100,"fh":82,"ax":49.9,"ay":81.7,"ref":84,"fps":12,"loop":true},"W_run":{"n":12,"fw":105,"fh":82,"ax":51.5,"ay":81.1,"ref":84,"fps":12,"loop":true},"W_leap":{"n":11,"fw":111,"fh":92,"ax":49.5,"ay":91.8,"ref":84,"fps":12,"loop":false},"W_prone":{"n":6,"fw":104,"fh":47,"ax":52.8,"ay":46.1,"ref":84,"fps":12,"loop":true},"W_crawl":{"n":12,"fw":103,"fh":73,"ax":49.9,"ay":71.6,"ref":84,"fps":12,"loop":true},"W_howl":{"n":12,"fw":101,"fh":80,"ax":49.2,"ay":78.4,"ref":84,"fps":12,"loop":false},"W_bite":{"n":9,"fw":117,"fh":85,"ax":50.2,"ay":84.3,"ref":84,"fps":12,"loop":false},"X_idle":{"n":30,"fw":48,"fh":89,"ax":24.1,"ay":88.1,"ref":84,"fps":10,"loop":true},"morph_wild":{"n":30,"fw":56,"fh":90,"ax":25.3,"ay":87.1,"ref":84,"fps":10,"loop":false},"morph_calm":{"n":30,"fw":54,"fh":89,"ax":22.3,"ay":87.9,"ref":84,"fps":10,"loop":false},"villager_idle":{"n":30,"fw":118,"fh":86,"ax":74.3,"ay":85.2,"ref":84,"fps":10,"loop":true},"hunter_idle":{"n":30,"fw":61,"fh":86,"ax":22.4,"ay":85.4,"ref":84,"fps":10,"loop":true},"dog_idle":{"n":30,"fw":121,"fh":86,"ax":53.4,"ay":85.2,"ref":84,"fps":10,"loop":true},"fort_idle":{"n":30,"fw":74,"fh":86,"ax":36.0,"ay":85.4,"ref":84,"fps":10,"loop":true}};
 /* ================= THE WOLF — world data =================
    Each area is one horizontal strip ROWS tiles high. The grid is built
    by small helpers so the geometry stays readable and testable.
@@ -538,7 +539,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.4.6";
+const VERSION = "v0.4.7";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
@@ -1530,6 +1531,35 @@ function chrImage(n){
   if(!(n in CHR_IMG)){ const im=new Image(); CHR_IMG[n]=im; im.ok=false; im.onload=()=>{im.ok=true;}; im.src="assets/chr/"+n+".png"; }
   return CHR_IMG[n].ok ? CHR_IMG[n] : null;
 }
+/* character animations: assets/anim/<name>.png strips (tools/cut_anim.py), all drawn facing right */
+const ANIM_IMG = {};
+function animImage(n){
+  if(!(n in ANIM_IMG)){ const im=new Image(); ANIM_IMG[n]=im; im.ok=false; im.onload=()=>{im.ok=true;}; im.src="assets/anim/"+n+".png"; }
+  return ANIM_IMG[n].ok ? ANIM_IMG[n] : null;
+}
+function drawAnim(name, t, x, feet, dir, h, opt){ // feet-centred; h = standing height in world px
+  const M=(typeof ANIM_META!=="undefined") && ANIM_META[name], im=M && animImage(name); if(!im) return false;
+  const o=opt||{}; let f = o.frame!==undefined ? o.frame : Math.floor(t*M.fps);
+  f = M.loop ? ((f % M.n)+M.n)%M.n : Math.max(0, Math.min(M.n-1, f));
+  const s=h/M.ref;
+  ctx.save(); ctx.translate(Math.round(x), Math.round(feet-(o.bob||0))); if(o.rot) ctx.rotate(o.rot); ctx.scale(dir,1);
+  ctx.drawImage(im, f*M.fw, 0, M.fw, M.fh, -M.ax*s, -M.ay*s, M.fw*s, M.fh*s); ctx.restore(); return true;
+}
+function playerAnim(P, form, moving){
+  if(form==="H"){
+    if(P.hidden) return ["H_hide"]; if(P.breathing) return ["H_breath"];
+    if(!P.onGround) return ["H_jump", P.vy<-150?3 : P.vy<-40?4 : P.vy<40?5 : P.vy<150?7 : 8];
+    if(moving) return [Math.abs(P.vx)>60 ? "H_run" : "H_walk"]; return ["H_idle"];
+  }
+  if(form==="W"){
+    if(P.atk>0) return ["W_bite"];
+    if(G.fx.some(f=>f.kind==="howl" && f.t<1)) return ["W_howl"];
+    if(P.hidden) return ["W_prone"]; if(P.crawl) return [moving ? "W_crawl" : "W_prone"];
+    if(!P.onGround) return ["W_leap", P.vy<-150?4 : P.vy<-40?5 : P.vy<40?6 : P.vy<150?7 : 8];
+    if(moving) return [Math.abs(P.vx)>95 ? "W_run" : "W_walk"]; return ["W_idle"];
+  }
+  return ["X_idle"];
+}
 function drawChr(n, x, feet, dir, opt){ // feet-centered; flips to face dir
   const im=chrImage(n); if(!im) return false;
   const C=CHR[n], o=opt||{}, h=C.h*(o.sy||1), w=im.width*C.h/im.height;
@@ -1584,7 +1614,8 @@ function drawWere(x,y,f,t,moving,atk){
 function drawEnemy(e){
   const x=e.x, y=e.y, f=e.dir;
   const moving = e.state!=="patrol" || (e.pause<=0 && e.x1!==e.x2);
-  if(drawChr(e.type, x, y, f, { rot: e.state==="down" ? f*1.35 : 0, bob: moving && e.state!=="down" ? Math.abs(Math.sin(G.time*9+e.i))*1.5 : 0 })){
+  const eo = { rot: e.state==="down" ? f*1.35 : 0, bob: moving && e.state!=="down" ? Math.abs(Math.sin(G.time*9+e.i))*1.5 : 0 };
+  if(drawAnim(e.type+"_idle", G.time+e.i*0.37, x, y, f, CHR[e.type].h, eo) || drawChr(e.type, x, y, f, eo)){
     drawMark(e, y-CHR[e.type].h);
     return;
   }
@@ -1813,9 +1844,13 @@ function drawPlayer(){
     // the in-between body: blend toward the werewolf silhouette (sheets will replace this)
     const k=P.morph.t/P.morph.dur, shake = P.morph.wild ? (Math.random()-0.5)*3 : 0;
     ctx.globalAlpha = 0.6+0.4*Math.abs(Math.sin(k*Math.PI*3));
-    const show = k<0.5 ? P.morph.from : P.morph.to;
-    drawForm(show, x+shake, y, P, false);
-    ctx.globalAlpha=0.25; drawForm("X", x, y, P, false);
+    const mf=P.morph.from, mt=P.morph.to, clip = P.morph.wild ? "morph_wild" : "morph_calm", M=typeof ANIM_META!=="undefined" && ANIM_META[clip];
+    const hx = (mf==="H"&&mt==="X") ? k : (mf==="X"&&mt==="H") ? 1-k : -1;
+    if(!(M && hx>=0 && (ctx.globalAlpha=1, drawAnim(clip, 0, x+shake, y, P.facing, CHR.haru_H.h, { frame: Math.round(hx*(M.n-1)) })))){
+      const show = k<0.5 ? P.morph.from : P.morph.to;
+      drawForm(show, x+shake, y, P, false);
+      ctx.globalAlpha=0.25; drawForm("X", x, y, P, false);
+    }
     ctx.globalAlpha=1; drawFxFrame("morph", k*4, x, y-FORMS.X.h*0.5, P.facing);
   } else drawForm(P.form, x, y, P, moving);
   ctx.restore();
@@ -1827,6 +1862,9 @@ function drawPlayer(){
 function drawForm(form,x,y,P,moving){
   const bob = moving && P.onGround ? Math.abs(Math.sin(P.anim*(form==="W"?16:11)))*1.6 : 0;
   const lean = (form==="X" && P.atk>0) ? P.facing*4 : 0;
+  const pa = playerAnim(P, form, moving);
+  if(P.animName!==pa[0]){ P.animName=pa[0]; P.animT0=G.time; }
+  if(drawAnim(pa[0], G.time-P.animT0, x+lean, y, P.facing, CHR["haru_"+form].h, { frame: pa[1], bob: form==="X" ? bob : 0 })) return;
   if(drawChr("haru_"+form, x+lean, y, P.facing, { bob, sy: (form==="W" && P.crawl) ? 0.62 : 1 })) return;
   if(form==="H") drawHuman(x,y,P.facing,P.anim,moving,P);
   else if(form==="W") drawWolf(x,y,P.facing,P.anim,moving,P.crawl);
