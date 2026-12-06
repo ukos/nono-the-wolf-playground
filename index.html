@@ -103,7 +103,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.4.2</div>
+      <div class="ver2">v0.4.3</div>
     </div>
   </div>
   <div id="game">
@@ -328,7 +328,7 @@ AREA_DEFS.push(function(){
 
 /* ---------- A03 村はずれと畑 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A03", name:"村はずれと畑", w:190, bg:"A03-N", tone:"field", village:true });
+  const A = makeArea({ id:"A03", name:"村はずれと畑", w:190, bg:"A03-N", bgMoon:"A03-M", tone:"field", village:true });
   A.rest = { c:4, id:"fieldhut", name:"畑小屋の裏" };
   plank(A,13,17,12); A.moons.push({ c0:13, c1:17, r:12, id:"m_field" });
   step(A,50,64,13); step(A,65,80,12); step(A,81,90,13);
@@ -349,7 +349,7 @@ AREA_DEFS.push(function(){
 
 /* ---------- A04 村の奥 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A04", name:"村の奥", w:200, bg:"A04-N", tone:"village", village:true });
+  const A = makeArea({ id:"A04", name:"村の奥", w:200, bg:"A04-N", bgMoon:"A04-M", tone:"village", village:true });
   A.rest = { c:4, id:"barn", name:"納屋の陰" };
   plank(A,10,14,12); A.moons.push({ c0:10, c1:14, r:12, id:"m_village" });
   // roofs: the hidden route over the street
@@ -397,7 +397,7 @@ AREA_DEFS.push(function(){
 
 /* ---------- A06 川下の葦原 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A06", name:"川下の葦原", w:190, bg:"A06-N", tone:"marsh" });
+  const A = makeArea({ id:"A06", name:"川下の葦原", w:190, bg:"A06-N", bgDay:"A06-D", tone:"marsh" });
   A.rest = { c:4, id:"marsh", name:"葦原の舟小屋" };
   plank(A,15,17,12); plank(A,18,20,10); plank(A,21,72,9); // boardwalk (the open route, above the reeds)
   A.hides.push({c:25,kind:"reed"},{c:38,kind:"reed"},{c:52,kind:"reed"},{c:66,kind:"reed"});
@@ -418,7 +418,7 @@ AREA_DEFS.push(function(){
 
 /* ---------- A07 谷と崩れた橋 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A07", name:"谷と崩れた橋", w:190, bg:"A07-N", tone:"gorge" });
+  const A = makeArea({ id:"A07", name:"谷と崩れた橋", w:190, bg:"A07-N", bgMoon:"A07-M", bgDay:"A07-D", tone:"gorge" });
   step(A,0,55,9);
   A.rest = { c:4, id:"gorge", name:"谷の岩屋" };
   fill(A,55,55,9,14,"C");
@@ -441,7 +441,7 @@ AREA_DEFS.push(function(){
 
 /* ---------- A08 猟師の山 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A08", name:"猟師の山", w:200, bg:"A08-N", tone:"mountain" });
+  const A = makeArea({ id:"A08", name:"猟師の山", w:200, bg:"A08-N", bgMoon:"A08-M", tone:"mountain" });
   A.rest = { c:4, id:"mountain", name:"炭焼き跡" };
   A.npcs.push({ c:30, id:"hermit", kind:"hermit", name:"山の民の老婆" });
   A.sprites.push({c:34,obj:"hut",h:62},{c:120.5,obj:"tower",h:168},{c:183,obj:"brazier",h:20});
@@ -538,7 +538,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.4.2";
+const VERSION = "v0.4.3";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
@@ -1579,8 +1579,22 @@ function drawBackground(){
   const A=G.area;
   let id = A.bg;
   const P=G.P; const cx=P.x+FORMS[P.form].w/2;
-  const inMoon = A.moons.some(m=>cx>=m.c0*TILE-40 && cx<=(m.c1+1)*TILE+40);
+  // the full-moon picture shows near the moonlight and whenever Haru wears the werewolf's body
+  const inMoon = A.moons.some(m=>cx>=m.c0*TILE-40 && cx<=(m.c1+1)*TILE+40) || P.form==="X" || (P.morph && P.morph.to==="X");
   if(G.morning && A.bgDay) id=A.bgDay; else if(inMoon && A.bgMoon) id=A.bgMoon;
+  // cross-fade between time-of-day pictures (their compositions may differ)
+  const now=performance.now();
+  if(G.bgArea!==A.id){ G.bgArea=A.id; G.bgCur=id; G.bgPrev=null; }
+  if(id!==G.bgCur && bgImage(id)){ G.bgPrev=G.bgCur; G.bgCur=id; G.bgFadeT=now; }
+  if(G.bgPrev && bgImage(G.bgPrev) && !A.still){
+    const k=Math.min(1,(now-(G.bgFadeT||0))/800);
+    drawFar(bgImage(G.bgPrev),1); drawFar(bgImage(G.bgCur),k);
+    if(k>=1) G.bgPrev=null;
+    drawMid(A);
+    if(G.morning && !(A.bgDay && bgImage(A.bgDay))){ ctx.fillStyle="rgba(255,190,140,0.13)"; ctx.fillRect(0,0,VW,VH); }
+    return;
+  }
+  id = G.bgCur || id;
   const img = bgImage(id);
   if(img && A.still){                     // a room on one screen: the picture is fixed, its floor on the ground line
     rect(0,0,VW,VH,"#05060c");
@@ -1588,15 +1602,7 @@ function drawBackground(){
     return;
   }
   if(img){
-    const h=VH, w=Math.round(img.width*VH/img.height);
-    const off = G.cam.x*0.2;
-    const i0 = Math.floor(off/w);
-    for(let i=i0;i<=i0+2;i++){
-      const x = i*w - off;
-      if(x>VW) break;
-      if(i%2!==0){ ctx.save(); ctx.translate(x+w,0); ctx.scale(-1,1); ctx.drawImage(img,0,0,w,h); ctx.restore(); }
-      else ctx.drawImage(img,x,0,w,h);
-    }
+    drawFar(img,1);
   } else {
     const g=ctx.createLinearGradient(0,0,0,VH); g.addColorStop(0,"#070b22"); g.addColorStop(1,"#18224a");
     ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
@@ -1606,6 +1612,13 @@ function drawBackground(){
   // mid layer: the generated 中景 picture (magenta keyed), else placeholder silhouettes
   drawMid(A);
   if(G.morning && !(A.bgDay && bgImage(A.bgDay))){ ctx.fillStyle="rgba(255,190,140,0.13)"; ctx.fillRect(0,0,VW,VH); }
+}
+function drawFar(img, alpha){ // far layer: parallax 0.2, mirrored every other tile
+  const h=VH, w=Math.round(img.width*VH/img.height), off=G.cam.x*0.2, i0=Math.floor(off/w);
+  ctx.save(); ctx.globalAlpha=alpha;
+  for(let i=i0;i<=i0+2;i++){ const x=i*w-off; if(x>VW) break;
+    if(i%2!==0){ ctx.save(); ctx.translate(x+w,0); ctx.scale(-1,1); ctx.drawImage(img,0,0,w,h); ctx.restore(); } else ctx.drawImage(img,x,0,w,h); }
+  ctx.restore();
 }
 function hash(n){ n = (n<<13)^n; return ((n*(n*n*15731+789221)+1376312589)&0x7fffffff)/0x7fffffff; }
 const MID_IMG = {};
@@ -1768,6 +1781,7 @@ function drawFx(){
 }
 function drawHUD(){
   const P=G.P, S=G.S;
+  ctx.fillStyle="rgba(5,8,20,0.45)"; ctx.fillRect(3,3,158,56);   // keeps the HUD readable on bright day skies
   for(let i=0;i<P.maxHp;i++){ const x=8+i*11, y=8;
     ctx.fillStyle = i<P.hp ? "#d84a40" : "#3a2a30";
     ctx.beginPath(); ctx.moveTo(x+4,y+8); ctx.lineTo(x,y+3); ctx.arc(x+2,y+2,2,Math.PI,0); ctx.arc(x+6,y+2,2,Math.PI,0); ctx.lineTo(x+4,y+8); ctx.fill(); }
