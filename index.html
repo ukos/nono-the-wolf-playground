@@ -103,7 +103,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.4.3</div>
+      <div class="ver2">v0.4.4</div>
     </div>
   </div>
   <div id="game">
@@ -538,7 +538,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.4.3";
+const VERSION = "v0.4.4";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
@@ -1490,6 +1490,23 @@ function drawSprites(front){
     drawObj(sp.obj, x, bottom, sp.h);
   }
 }
+/* ---------------- approved standing references as sprites (until the video-cut sheets arrive) ---------------- */
+const CHR = { haru_H:{h:28,base:1}, haru_X:{h:38,base:1}, haru_W:{h:20,base:1},
+  villager:{h:30,base:-1}, hunter:{h:30,base:-1}, dog:{h:17,base:-1}, fort:{h:33,base:1} };
+const CHR_IMG = {};
+function chrImage(n){
+  if(!(n in CHR_IMG)){ const im=new Image(); CHR_IMG[n]=im; im.ok=false; im.onload=()=>{im.ok=true;}; im.src="assets/chr/"+n+".png"; }
+  return CHR_IMG[n].ok ? CHR_IMG[n] : null;
+}
+function drawChr(n, x, feet, dir, opt){ // feet-centered; flips to face dir
+  const im=chrImage(n); if(!im) return false;
+  const C=CHR[n], o=opt||{}, h=C.h*(o.sy||1), w=im.width*C.h/im.height;
+  ctx.save(); ctx.translate(Math.round(x), Math.round(feet - (o.bob||0)));
+  if(o.rot) ctx.rotate(o.rot);
+  ctx.scale(dir*C.base, 1);
+  ctx.drawImage(im, -w/2, -h, w, h);
+  ctx.restore(); return true;
+}
 /* ---------------- placeholder sprites (until the video-cut sheets arrive) ---------------- */
 const PAL = { fur:"#8a7a66", furD:"#5e5244", chest:"#e6ddc8", eye:"#f0b43c", skin:"#e2c3a0", hair:"#7a6a58",
   shirt:"#d9cfb4", pants:"#2e3f6b", wrap:"#b8ad98" };
@@ -1534,6 +1551,13 @@ function drawWere(x,y,f,t,moving,atk){
 }
 function drawEnemy(e){
   const x=e.x, y=e.y, f=e.dir;
+  const moving = e.state!=="patrol" || (e.pause<=0 && e.x1!==e.x2);
+  if(drawChr(e.type, x, y, f, { rot: e.state==="down" ? f*1.35 : 0, bob: moving && e.state!=="down" ? Math.abs(Math.sin(G.time*9+e.i))*1.5 : 0 })){
+    if(e.state==="alert") text("!", x, y-CHR[e.type].h-8, "#ff5040", 12, "center");
+    else if(e.state==="sus"||e.state==="search") text("?", x, y-CHR[e.type].h-8, "#ffc040", 12, "center");
+    else if(e.state==="distract") text("…", x, y-CHR[e.type].h-8, "#a0b0d0", 10, "center");
+    return;
+  }
   ctx.save(); ctx.translate(Math.round(x),Math.round(y));
   if(e.state==="down"){ ctx.rotate(f*Math.PI/2*0.9); ctx.globalAlpha=0.7; }
   ctx.scale(f,1);
@@ -1767,6 +1791,9 @@ function drawPlayer(){
   if(P.rage && P.rage.phase==="rage"){ ctx.strokeStyle="rgba(255,60,40,0.5)"; ctx.strokeRect(x-14,y-40,28,42); }
 }
 function drawForm(form,x,y,P,moving){
+  const bob = moving && P.onGround ? Math.abs(Math.sin(P.anim*(form==="W"?16:11)))*1.6 : 0;
+  const lean = (form==="X" && P.atk>0) ? P.facing*4 : 0;
+  if(drawChr("haru_"+form, x+lean, y, P.facing, { bob, sy: (form==="W" && P.crawl) ? 0.62 : 1 })) return;
   if(form==="H") drawHuman(x,y,P.facing,P.anim,moving,P);
   else if(form==="W") drawWolf(x,y,P.facing,P.anim,moving,P.crawl);
   else drawWere(x,y,P.facing,P.anim,moving,P.atk);
