@@ -77,8 +77,9 @@
     border:1px solid var(--line);border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden}
   .choice:active{background:#2a3c7d}
   /* ending */
-  #ending{position:fixed;inset:0;z-index:12;background:#04060c;display:none;flex-direction:column;align-items:center;justify-content:center;
-    gap:10px;padding:20px;text-align:center}
+  #ending{position:fixed;inset:0;z-index:12;background:#04060c center top/cover no-repeat;display:none;flex-direction:column;align-items:center;justify-content:flex-end;
+    gap:10px;padding:20px 20px 28px;text-align:center;image-rendering:pixelated}
+  #ending > *{text-shadow:0 1px 3px #000}
   #ending.show{display:flex}
   #endTitle{font-size:24px;letter-spacing:.2em;color:#f0e2b0}
   #endLines p{margin:4px 0;font-size:15px;line-height:1.8;color:var(--ink)}
@@ -103,7 +104,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.5.3</div>
+      <div class="ver2">v0.5.4</div>
     </div>
   </div>
   <div id="game">
@@ -239,7 +240,7 @@ bgmBtnEl.addEventListener("click", (e)=>{
   if(bgmOn) resumeRetry();
   bgmBtnEl.textContent = bgmOn ? "♪" : "―";
 });
-const ANIM_META = {"H_idle":{"n":11,"fw":31,"fh":87,"ax":15.3,"ay":86.1,"ref":84,"fps":12,"loop":true},"H_walk":{"n":11,"fw":46,"fh":86,"ax":22.7,"ay":85.8,"ref":84,"fps":12,"loop":true},"H_run":{"n":14,"fw":55,"fh":86,"ax":27.5,"ay":85.2,"ref":84,"fps":12,"loop":true},"H_jump":{"n":11,"fw":51,"fh":88,"ax":24.2,"ay":87.6,"ref":84,"fps":12,"loop":false},"H_hide":{"n":6,"fw":43,"fh":65,"ax":14.5,"ay":64.4,"ref":84,"fps":12,"loop":true},"H_breath":{"n":6,"fw":43,"fh":67,"ax":14.8,"ay":66.5,"ref":84,"fps":12,"loop":true},"W_idle":{"n":9,"fw":91,"fh":85,"ax":42.3,"ay":85.0,"ref":84,"fps":12,"loop":true},"W_walk":{"n":12,"fw":100,"fh":82,"ax":49.9,"ay":81.7,"ref":84,"fps":12,"loop":true},"W_run":{"n":12,"fw":105,"fh":82,"ax":51.5,"ay":81.1,"ref":84,"fps":12,"loop":true},"W_leap":{"n":11,"fw":111,"fh":92,"ax":49.5,"ay":91.8,"ref":84,"fps":12,"loop":false},"W_prone":{"n":6,"fw":104,"fh":47,"ax":52.8,"ay":46.1,"ref":84,"fps":12,"loop":true},"W_crawl":{"n":12,"fw":103,"fh":73,"ax":49.9,"ay":71.6,"ref":84,"fps":12,"loop":true},"W_howl":{"n":12,"fw":101,"fh":80,"ax":49.2,"ay":78.4,"ref":84,"fps":12,"loop":false},"W_bite":{"n":9,"fw":117,"fh":85,"ax":50.2,"ay":84.3,"ref":84,"fps":12,"loop":false},"X_idle":{"n":30,"fw":48,"fh":89,"ax":24.1,"ay":88.1,"ref":84,"fps":10,"loop":true},"X_walk":{"n":15,"fw":58,"fh":88,"ax":26.7,"ay":86.4,"ref":84,"fps":10,"loop":true},"morph_xw":{"n":30,"fw":103,"fh":88,"ax":65.2,"ay":85.2,"ref":84,"fps":10,"loop":false},"morph_xw_calm":{"n":30,"fw":96,"fh":90,"ax":55.3,"ay":87.0,"ref":84,"fps":10,"loop":false},"villager_walk":{"n":13,"fw":65,"fh":88,"ax":26.2,"ay":86.4,"ref":84,"fps":10,"loop":true},"villager_alert":{"n":12,"fw":70,"fh":83,"ax":25.9,"ay":81.6,"ref":84,"fps":10,"loop":false},"villager_run":{"n":5,"fw":102,"fh":83,"ax":50.0,"ay":82.5,"ref":84,"fps":10,"loop":true},"hunter_walk":{"n":14,"fw":75,"fh":89,"ax":39.2,"ay":87.7,"ref":84,"fps":10,"loop":true},"hunter_alert":{"n":10,"fw":72,"fh":86,"ax":41.7,"ay":84.3,"ref":84,"fps":10,"loop":false},"hunter_run":{"n":6,"fw":73,"fh":84,"ax":35.4,"ay":82.6,"ref":84,"fps":10,"loop":true},"dog_walk":{"n":13,"fw":141,"fh":89,"ax":60.9,"ay":86.0,"ref":84,"fps":10,"loop":true},"dog_alert":{"n":11,"fw":141,"fh":77,"ax":59.5,"ay":73.8,"ref":84,"fps":10,"loop":true},"dog_run":{"n":6,"fw":159,"fh":86,"ax":73.1,"ay":83.0,"ref":84,"fps":10,"loop":true},"fort_walk":{"n":14,"fw":68,"fh":92,"ax":26.4,"ay":89.9,"ref":84,"fps":10,"loop":true},"fort_alert":{"n":7,"fw":75,"fh":93,"ax":38.5,"ay":90.8,"ref":84,"fps":10,"loop":false},"fort_run":{"n":9,"fw":106,"fh":85,"ax":40.0,"ay":82.5,"ref":84,"fps":10,"loop":true},"morph_wild":{"n":30,"fw":56,"fh":90,"ax":25.3,"ay":87.1,"ref":84,"fps":10,"loop":false},"morph_calm":{"n":30,"fw":54,"fh":89,"ax":22.3,"ay":87.9,"ref":84,"fps":10,"loop":false},"villager_idle":{"n":30,"fw":118,"fh":86,"ax":74.3,"ay":85.2,"ref":84,"fps":10,"loop":true},"hunter_idle":{"n":30,"fw":61,"fh":86,"ax":22.4,"ay":85.4,"ref":84,"fps":10,"loop":true},"dog_idle":{"n":30,"fw":121,"fh":86,"ax":53.4,"ay":85.2,"ref":84,"fps":10,"loop":true},"fort_idle":{"n":30,"fw":74,"fh":86,"ax":36.0,"ay":85.4,"ref":84,"fps":10,"loop":true},"X_jump":{"n":14,"fw":69,"fh":84,"ax":35.6,"ay":83.1,"ref":84,"fps":12,"loop":false},"X_claw":{"n":8,"fw":92,"fh":83,"ax":53.0,"ay":82.5,"ref":84,"fps":24,"loop":false},"X_roar":{"n":12,"fw":66,"fh":86,"ax":30.6,"ay":85.0,"ref":84,"fps":12,"loop":false},"X_climb":{"n":18,"fw":64,"fh":88,"ax":29.8,"ay":87.4,"ref":84,"fps":12,"loop":true},"X_run":{"n":12,"fw":70,"fh":79,"ax":38.4,"ay":78.5,"ref":84,"fps":12,"loop":true}};
+const ANIM_META = {"H_idle":{"n":11,"fw":31,"fh":87,"ax":15.3,"ay":86.1,"ref":84,"fps":12,"loop":true},"H_walk":{"n":11,"fw":46,"fh":86,"ax":22.7,"ay":85.8,"ref":84,"fps":12,"loop":true},"H_run":{"n":14,"fw":55,"fh":86,"ax":27.5,"ay":85.2,"ref":84,"fps":12,"loop":true},"H_jump":{"n":11,"fw":51,"fh":88,"ax":24.2,"ay":87.6,"ref":84,"fps":12,"loop":false},"H_hide":{"n":6,"fw":43,"fh":65,"ax":14.5,"ay":64.4,"ref":84,"fps":12,"loop":true},"H_breath":{"n":6,"fw":43,"fh":67,"ax":14.8,"ay":66.5,"ref":84,"fps":12,"loop":true},"W_idle":{"n":9,"fw":91,"fh":85,"ax":42.3,"ay":85.0,"ref":84,"fps":12,"loop":true},"W_walk":{"n":12,"fw":100,"fh":82,"ax":49.9,"ay":81.7,"ref":84,"fps":12,"loop":true},"W_run":{"n":12,"fw":105,"fh":82,"ax":51.5,"ay":81.1,"ref":84,"fps":12,"loop":true},"W_leap":{"n":11,"fw":111,"fh":92,"ax":49.5,"ay":91.8,"ref":84,"fps":12,"loop":false},"W_prone":{"n":6,"fw":104,"fh":47,"ax":52.8,"ay":46.1,"ref":84,"fps":12,"loop":true},"W_crawl":{"n":12,"fw":103,"fh":73,"ax":49.9,"ay":71.6,"ref":84,"fps":12,"loop":true},"W_howl":{"n":12,"fw":101,"fh":80,"ax":49.2,"ay":78.4,"ref":84,"fps":12,"loop":false},"W_bite":{"n":9,"fw":117,"fh":85,"ax":50.2,"ay":84.3,"ref":84,"fps":12,"loop":false},"X_idle":{"n":30,"fw":48,"fh":89,"ax":24.1,"ay":88.1,"ref":84,"fps":10,"loop":true},"X_walk":{"n":15,"fw":58,"fh":88,"ax":26.7,"ay":86.4,"ref":84,"fps":10,"loop":true},"morph_xw":{"n":30,"fw":103,"fh":88,"ax":65.2,"ay":85.2,"ref":84,"fps":10,"loop":false},"morph_xw_calm":{"n":30,"fw":96,"fh":90,"ax":55.3,"ay":87.0,"ref":84,"fps":10,"loop":false},"villager_walk":{"n":13,"fw":65,"fh":88,"ax":26.2,"ay":86.4,"ref":84,"fps":10,"loop":true},"villager_alert":{"n":12,"fw":70,"fh":83,"ax":25.9,"ay":81.6,"ref":84,"fps":10,"loop":false},"villager_run":{"n":5,"fw":102,"fh":83,"ax":50.0,"ay":82.5,"ref":84,"fps":10,"loop":true},"hunter_walk":{"n":14,"fw":75,"fh":89,"ax":39.2,"ay":87.7,"ref":84,"fps":10,"loop":true},"hunter_alert":{"n":10,"fw":72,"fh":86,"ax":41.7,"ay":84.3,"ref":84,"fps":10,"loop":false},"hunter_run":{"n":6,"fw":73,"fh":84,"ax":35.4,"ay":82.6,"ref":84,"fps":10,"loop":true},"dog_walk":{"n":13,"fw":141,"fh":89,"ax":60.9,"ay":86.0,"ref":84,"fps":10,"loop":true},"dog_alert":{"n":11,"fw":141,"fh":77,"ax":59.5,"ay":73.8,"ref":84,"fps":10,"loop":true},"dog_run":{"n":6,"fw":159,"fh":86,"ax":73.1,"ay":83.0,"ref":84,"fps":10,"loop":true},"fort_walk":{"n":14,"fw":68,"fh":92,"ax":26.4,"ay":89.9,"ref":84,"fps":10,"loop":true},"fort_alert":{"n":7,"fw":75,"fh":93,"ax":38.5,"ay":90.8,"ref":84,"fps":10,"loop":false},"fort_run":{"n":9,"fw":106,"fh":85,"ax":40.0,"ay":82.5,"ref":84,"fps":10,"loop":true},"morph_wild":{"n":30,"fw":56,"fh":90,"ax":25.3,"ay":87.1,"ref":84,"fps":10,"loop":false},"morph_calm":{"n":30,"fw":54,"fh":89,"ax":22.3,"ay":87.9,"ref":84,"fps":10,"loop":false},"villager_idle":{"n":30,"fw":118,"fh":86,"ax":74.3,"ay":85.2,"ref":84,"fps":10,"loop":true},"hunter_idle":{"n":30,"fw":61,"fh":86,"ax":22.4,"ay":85.4,"ref":84,"fps":10,"loop":true},"dog_idle":{"n":30,"fw":121,"fh":86,"ax":53.4,"ay":85.2,"ref":84,"fps":10,"loop":true},"fort_idle":{"n":30,"fw":74,"fh":86,"ax":36.0,"ay":85.4,"ref":84,"fps":10,"loop":true},"X_jump":{"n":14,"fw":69,"fh":84,"ax":35.6,"ay":83.1,"ref":84,"fps":12,"loop":false},"X_claw":{"n":8,"fw":92,"fh":83,"ax":53.0,"ay":82.5,"ref":84,"fps":24,"loop":false},"X_roar":{"n":12,"fw":66,"fh":86,"ax":30.6,"ay":85.0,"ref":84,"fps":12,"loop":false},"X_climb":{"n":18,"fw":64,"fh":88,"ax":29.8,"ay":87.4,"ref":84,"fps":12,"loop":true},"X_run":{"n":12,"fw":70,"fh":79,"ax":38.4,"ay":78.5,"ref":84,"fps":12,"loop":true},"villager_grab":{"n":2,"fw":75,"fh":85,"ax":37.6,"ay":84.8,"ref":84,"fps":8,"loop":false},"villager_shout":{"n":2,"fw":63,"fh":80,"ax":27.8,"ay":80.1,"ref":84,"fps":8,"loop":false},"villager_down":{"n":1,"fw":75,"fh":36,"ax":43.8,"ay":35.3,"ref":84,"fps":8,"loop":false},"hunter_shoot":{"n":4,"fw":68,"fh":100,"ax":26.8,"ay":99.6,"ref":84,"fps":8,"loop":false},"hunter_down":{"n":1,"fw":95,"fh":39,"ax":52.0,"ay":38.6,"ref":84,"fps":8,"loop":false},"dog_pounce":{"n":4,"fw":143,"fh":122,"ax":81.3,"ay":121.7,"ref":84,"fps":8,"loop":false},"dog_down":{"n":1,"fw":138,"fh":43,"ax":77.8,"ay":42.1,"ref":84,"fps":8,"loop":false},"fort_thrust":{"n":4,"fw":103,"fh":88,"ax":36.8,"ay":87.5,"ref":84,"fps":8,"loop":false},"fort_down":{"n":1,"fw":77,"fh":35,"ax":40.7,"ay":34.5,"ref":84,"fps":8,"loop":false},"H_hurt":{"n":2,"fw":46,"fh":85,"ax":23.6,"ay":84.7,"ref":84,"fps":8,"loop":false},"W_hurt":{"n":1,"fw":114,"fh":65,"ax":64.3,"ay":64.6,"ref":84,"fps":8,"loop":false},"X_hurt":{"n":2,"fw":50,"fh":87,"ax":21.2,"ay":86.8,"ref":84,"fps":8,"loop":false}};
 /* ================= THE WOLF — world data =================
    Each area is one horizontal strip ROWS tiles high. The grid is built
    by small helpers so the geometry stays readable and testable.
@@ -539,7 +540,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.5.3";
+const VERSION = "v0.5.4";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
@@ -1333,8 +1334,8 @@ function updateEnemies(dt){
         else if(T.bow && P.form!=="H" && Math.abs(d)>50 && still) vx=0;
         else vx = e.dir*T.chase;
       }
-      if(T.bow && still && P.form!=="H" && e.cd<=0 && Math.abs(d)>30){ shootArrow(e); e.cd=1.6; }
-      if(T.spear && still && Math.abs(d)<30 && Math.abs(e.y-(PB.y+PB.h))<24 && e.cd<=0){ e.cd=1.2; e.atk=0.25; if(!P.hidden) hurt(2,"槍に突かれた"); }
+      if(T.bow && still && P.form!=="H" && e.cd<=0 && Math.abs(d)>30){ shootArrow(e); e.cd=1.6; e.pose={n:"hunter_shoot", t0:G.time, dur:0.5}; }
+      if(T.spear && still && Math.abs(d)<30 && Math.abs(e.y-(PB.y+PB.h))<24 && e.cd<=0){ e.cd=1.2; e.atk=0.25; e.pose={n:"fort_thrust", t0:G.time, dur:0.4}; if(!P.hidden) hurt(2,"槍に突かれた"); }
       if(e.lost>2.5){ e.state="search"; e.t=3; }
     } else if(e.state==="search"){
       e.t-=dt; const d=e.lastX-e.x;
@@ -1359,8 +1360,8 @@ function updateEnemies(dt){
     }
     // ---- contact: capture ----
     if(e.state==="alert" && hostile(e) && !P.inv && !(P.hidden && e.type!=="dog") && Math.abs(e.x-pcx) < (e.T.w+PB.w)/2+2 && Math.abs(e.y-(PB.y+PB.h))<20 && !P.morph){
-      if(e.type==="dog"){ hurt(1,"猟犬に噛まれた"); P.vx = (pcx>e.x?1:-1)*160; P.vy=-180; }
-      else { caught(P.form==="H" ? "つかまった…" : "捕らえられた…"); return; }
+      if(e.type==="dog"){ e.pose={n:"dog_pounce", t0:G.time, dur:0.5}; hurt(1,"猟犬に噛まれた"); P.vx = (pcx>e.x?1:-1)*160; P.vy=-180; }
+      else { e.pose={n:e.type+"_grab", t0:G.time, dur:3}; caught(P.form==="H" ? "つかまった…" : "捕らえられた…"); return; }
     }
   }
 }
@@ -1548,6 +1549,7 @@ function drawAnim(name, t, x, feet, dir, h, opt){ // feet-centred; h = standing 
   ctx.drawImage(im, f*M.fw, 0, M.fw, M.fh, -M.ax*s, -M.ay*s, M.fw*s, M.fh*s); ctx.restore(); return true;
 }
 function playerAnim(P, form, moving){
+  if(P.inv>0.9 && typeof ANIM_META!=="undefined" && ANIM_META[form+"_hurt"]){ const M=ANIM_META[form+"_hurt"]; return [form+"_hurt", Math.min(M.n-1, Math.floor((1.2-P.inv)/0.3*M.n))]; }  // the first moment after a hit
   if(form==="H"){
     if(P.hidden) return ["H_hide"]; if(P.breathing) return ["H_breath"];
     if(!P.onGround) return ["H_jump", P.vy<-150?3 : P.vy<-40?4 : P.vy<40?5 : P.vy<150?7 : 8];
@@ -1624,11 +1626,21 @@ function drawEnemy(e){
   const moving = e.state!=="patrol" || (e.pause<=0 && e.x1!==e.x2);
   const eo = { rot: e.state==="down" ? f*1.35 : 0, bob: moving && e.state!=="down" ? Math.abs(Math.sin(G.time*9+e.i))*1.5 : 0 };
   // pick the clip for the state; a type without that clip falls back to its idle loop
-  let an = e.state==="alert" ? "_run" : (e.state==="sus"||e.state==="search") ? "_alert" : (moving && e.state==="patrol") ? "_walk" : "_idle";
-  an = e.type + (typeof ANIM_META!=="undefined" && ANIM_META[e.type+an] ? an : "_idle");
+  const AM = typeof ANIM_META!=="undefined" ? ANIM_META : {};
+  // a villager who has just spotted Haru points and shouts first
+  if(e.state==="alert" && e.prevState!=="alert" && e.type==="villager" && AM.villager_shout) e.pose={n:"villager_shout", t0:G.time, dur:0.8};
+  e.prevState = e.state;
+  let an, frame;
+  if(e.state==="down" && AM[e.type+"_down"]){ an=e.type+"_down"; frame=0; eo.rot=0; }
+  else if(e.pose && AM[e.pose.n] && G.time-e.pose.t0 < e.pose.dur){ an=e.pose.n; frame=Math.min(AM[an].n-1, Math.floor((G.time-e.pose.t0)/e.pose.dur*AM[an].n)); }
+  else {
+    an = e.state==="alert" ? "_run" : (e.state==="sus"||e.state==="search") ? "_alert" : (moving && e.state==="patrol") ? "_walk" : "_idle";
+    an = e.type + (AM[e.type+an] ? an : "_idle");
+  }
   if(e.animName!==an){ e.animName=an; e.animT0=G.time; }
   const live = an!==e.type+"_idle";
   if(live){ eo.bob=0; }
+  eo.frame = frame;
   if(drawAnim(an, live ? G.time-e.animT0 : G.time+e.i*0.37, x, y, f, CHR[e.type].h, eo) || drawChr(e.type, x, y, f, eo)){
     drawMark(e, y-CHR[e.type].h);
     return;
@@ -2022,8 +2034,10 @@ function toggleMenu(){
 
 /* ---------------- ending ---------------- */
 const endEl=document.getElementById("ending");
+const END_PIC = { "化け物の話":"END-1", "山へ帰った子":"END-2", "森の子の噂":"END-3" };
 function showEnding(){
   const E=G.ending;
+  endEl.style.backgroundImage = END_PIC[E.title] ? "linear-gradient(rgba(4,6,12,0) 25%, rgba(4,6,12,.55) 55%, rgba(4,6,12,.92) 75%), url(assets/end/"+END_PIC[E.title]+".jpg)" : "";
   document.getElementById("endTitle").textContent=E.title;
   document.getElementById("endLines").innerHTML=E.lines.map(l=>"<p>"+l+"</p>").join("");
   document.getElementById("endStats").innerHTML=E.stats.map(l=>"<div>"+l+"</div>").join("")+"<div class='endnote'>（結末の数と分岐条件は仮です）</div>";
