@@ -277,7 +277,7 @@ const AREA_DEFS = [];
 
 /* ---------- A01 育った森 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A01", name:"育った森", w:160, bg:"A01-M", tone:"forest", moonNight:true });
+  const A = makeArea({ id:"A01", name:"育った森", w:160, bg:"A01-N", bgMoon:"A01-M", tone:"forest", moonNight:true });
   A.rest = { c:4, id:"nest", name:"巣穴", nest:true, door:"A01N" };   // the den's mouth: step inside to rest
   A.signs.push({ c:9, id:"intro", once:true, text:[
     "退治の日から、三日がたった。",
@@ -309,7 +309,7 @@ AREA_DEFS.push(function(){
 
 /* ---------- A02 裏山の尾根 ---------- */
 AREA_DEFS.push(function(){
-  const A = makeArea({ id:"A02", name:"裏山の尾根", w:170, bg:"A02-M", bgDay:"A02-D", tone:"ridge", moonNight:true });
+  const A = makeArea({ id:"A02", name:"裏山の尾根", w:170, bg:"A02-N", bgMoon:"A02-M", bgDay:"A02-D", tone:"ridge", moonNight:true });
   A.rest = { c:4, id:"ridge", name:"岩陰の休み場" };
   plank(A,14,19,12); A.moons.push({ c0:14, c1:19, r:12, id:"m_ridge" }); // moon rock: off the path
   step(A,24,34,12); step(A,35,44,10); step(A,45,52,12);
