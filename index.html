@@ -103,7 +103,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.4.1</div>
+      <div class="ver2">v0.4.2</div>
     </div>
   </div>
   <div id="game">
@@ -538,7 +538,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.4.1";
+const VERSION = "v0.4.2";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
@@ -1603,13 +1603,25 @@ function drawBackground(){
     for(let i=0;i<40;i++){ const sx=(i*97 - G.cam.x*0.05)%VW, sy=(i*53)%140; rect((sx+VW)%VW, sy, 1,1,"#c8d4ff"); }
     if(A.moonNight){ ctx.fillStyle="#e8e4c8"; ctx.beginPath(); ctx.arc(380,60,24,0,7); ctx.fill(); }
   }
-  if(G.morning && !(A.bgDay && bgImage(A.bgDay))){ ctx.fillStyle="rgba(255,190,140,0.13)"; ctx.fillRect(0,0,VW,VH); }
-  // mid layer: placeholder silhouettes until the 中景 sheets arrive
+  // mid layer: the generated 中景 picture (magenta keyed), else placeholder silhouettes
   drawMid(A);
+  if(G.morning && !(A.bgDay && bgImage(A.bgDay))){ ctx.fillStyle="rgba(255,190,140,0.13)"; ctx.fillRect(0,0,VW,VH); }
 }
 function hash(n){ n = (n<<13)^n; return ((n*(n*n*15731+789221)+1376312589)&0x7fffffff)/0x7fffffff; }
+const MID_IMG = {};
+function midImage(id){
+  if(!(id in MID_IMG)){ const im=new Image(); MID_IMG[id]=im; im.ok=false; im.onload=()=>{im.ok=true;}; im.src="assets/mid/"+id+".png"; }
+  return MID_IMG[id].ok ? MID_IMG[id] : null;
+}
 function drawMid(A){
   if(A.still) return;
+  const im = A.sub ? null : midImage(A.id+"-MID");   // side rooms have no 中景 picture
+  if(im){ // parallax 0.5, mirrored every other tile so the seams line up
+    const h=VH, w=Math.round(im.width*VH/im.height), off=G.cam.x*0.5, i0=Math.floor(off/w);
+    for(let i=i0;i<=i0+2;i++){ const x=i*w-off; if(x>VW) break;
+      if(i%2!==0){ ctx.save(); ctx.translate(x+w,0); ctx.scale(-1,1); ctx.drawImage(im,0,0,w,h); ctx.restore(); } else ctx.drawImage(im,x,0,w,h); }
+    return;
+  }
   const off=G.cam.x*0.5, seed=A.id.charCodeAt(2)*31+A.id.charCodeAt(1);
   const base=VH-46;
   ctx.fillStyle = "rgba(8,12,30,0.55)";
