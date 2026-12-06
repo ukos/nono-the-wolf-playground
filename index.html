@@ -104,7 +104,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.5.4</div>
+      <div class="ver2">v0.5.5</div>
     </div>
   </div>
   <div id="game">
@@ -219,6 +219,7 @@ function unlockAudio(){
   }
   if(AC.state!=="running") AC.resume();
   audioReady=true;
+  if(typeof sfxInit==="function") sfxInit(AC, master, "assets/sfx/");   // effects share the music's on/off
 }
 function resumeRetry(){
   if(AC && AC.state!=="running") AC.resume();
@@ -240,7 +241,7 @@ bgmBtnEl.addEventListener("click", (e)=>{
   if(bgmOn) resumeRetry();
   bgmBtnEl.textContent = bgmOn ? "♪" : "―";
 });
-const ANIM_META = {"H_idle":{"n":11,"fw":31,"fh":87,"ax":15.3,"ay":86.1,"ref":84,"fps":12,"loop":true},"H_walk":{"n":11,"fw":46,"fh":86,"ax":22.7,"ay":85.8,"ref":84,"fps":12,"loop":true},"H_run":{"n":14,"fw":55,"fh":86,"ax":27.5,"ay":85.2,"ref":84,"fps":12,"loop":true},"H_jump":{"n":11,"fw":51,"fh":88,"ax":24.2,"ay":87.6,"ref":84,"fps":12,"loop":false},"H_hide":{"n":6,"fw":43,"fh":65,"ax":14.5,"ay":64.4,"ref":84,"fps":12,"loop":true},"H_breath":{"n":6,"fw":43,"fh":67,"ax":14.8,"ay":66.5,"ref":84,"fps":12,"loop":true},"W_idle":{"n":9,"fw":91,"fh":85,"ax":42.3,"ay":85.0,"ref":84,"fps":12,"loop":true},"W_walk":{"n":12,"fw":100,"fh":82,"ax":49.9,"ay":81.7,"ref":84,"fps":12,"loop":true},"W_run":{"n":12,"fw":105,"fh":82,"ax":51.5,"ay":81.1,"ref":84,"fps":12,"loop":true},"W_leap":{"n":11,"fw":111,"fh":92,"ax":49.5,"ay":91.8,"ref":84,"fps":12,"loop":false},"W_prone":{"n":6,"fw":104,"fh":47,"ax":52.8,"ay":46.1,"ref":84,"fps":12,"loop":true},"W_crawl":{"n":12,"fw":103,"fh":73,"ax":49.9,"ay":71.6,"ref":84,"fps":12,"loop":true},"W_howl":{"n":12,"fw":101,"fh":80,"ax":49.2,"ay":78.4,"ref":84,"fps":12,"loop":false},"W_bite":{"n":9,"fw":117,"fh":85,"ax":50.2,"ay":84.3,"ref":84,"fps":12,"loop":false},"X_idle":{"n":30,"fw":48,"fh":89,"ax":24.1,"ay":88.1,"ref":84,"fps":10,"loop":true},"X_walk":{"n":15,"fw":58,"fh":88,"ax":26.7,"ay":86.4,"ref":84,"fps":10,"loop":true},"morph_xw":{"n":30,"fw":103,"fh":88,"ax":65.2,"ay":85.2,"ref":84,"fps":10,"loop":false},"morph_xw_calm":{"n":30,"fw":96,"fh":90,"ax":55.3,"ay":87.0,"ref":84,"fps":10,"loop":false},"villager_walk":{"n":13,"fw":65,"fh":88,"ax":26.2,"ay":86.4,"ref":84,"fps":10,"loop":true},"villager_alert":{"n":12,"fw":70,"fh":83,"ax":25.9,"ay":81.6,"ref":84,"fps":10,"loop":false},"villager_run":{"n":5,"fw":102,"fh":83,"ax":50.0,"ay":82.5,"ref":84,"fps":10,"loop":true},"hunter_walk":{"n":14,"fw":75,"fh":89,"ax":39.2,"ay":87.7,"ref":84,"fps":10,"loop":true},"hunter_alert":{"n":10,"fw":72,"fh":86,"ax":41.7,"ay":84.3,"ref":84,"fps":10,"loop":false},"hunter_run":{"n":6,"fw":73,"fh":84,"ax":35.4,"ay":82.6,"ref":84,"fps":10,"loop":true},"dog_walk":{"n":13,"fw":141,"fh":89,"ax":60.9,"ay":86.0,"ref":84,"fps":10,"loop":true},"dog_alert":{"n":11,"fw":141,"fh":77,"ax":59.5,"ay":73.8,"ref":84,"fps":10,"loop":true},"dog_run":{"n":6,"fw":159,"fh":86,"ax":73.1,"ay":83.0,"ref":84,"fps":10,"loop":true},"fort_walk":{"n":14,"fw":68,"fh":92,"ax":26.4,"ay":89.9,"ref":84,"fps":10,"loop":true},"fort_alert":{"n":7,"fw":75,"fh":93,"ax":38.5,"ay":90.8,"ref":84,"fps":10,"loop":false},"fort_run":{"n":9,"fw":106,"fh":85,"ax":40.0,"ay":82.5,"ref":84,"fps":10,"loop":true},"morph_wild":{"n":30,"fw":56,"fh":90,"ax":25.3,"ay":87.1,"ref":84,"fps":10,"loop":false},"morph_calm":{"n":30,"fw":54,"fh":89,"ax":22.3,"ay":87.9,"ref":84,"fps":10,"loop":false},"villager_idle":{"n":30,"fw":118,"fh":86,"ax":74.3,"ay":85.2,"ref":84,"fps":10,"loop":true},"hunter_idle":{"n":30,"fw":61,"fh":86,"ax":22.4,"ay":85.4,"ref":84,"fps":10,"loop":true},"dog_idle":{"n":30,"fw":121,"fh":86,"ax":53.4,"ay":85.2,"ref":84,"fps":10,"loop":true},"fort_idle":{"n":30,"fw":74,"fh":86,"ax":36.0,"ay":85.4,"ref":84,"fps":10,"loop":true},"X_jump":{"n":14,"fw":69,"fh":84,"ax":35.6,"ay":83.1,"ref":84,"fps":12,"loop":false},"X_claw":{"n":8,"fw":92,"fh":83,"ax":53.0,"ay":82.5,"ref":84,"fps":24,"loop":false},"X_roar":{"n":12,"fw":66,"fh":86,"ax":30.6,"ay":85.0,"ref":84,"fps":12,"loop":false},"X_climb":{"n":18,"fw":64,"fh":88,"ax":29.8,"ay":87.4,"ref":84,"fps":12,"loop":true},"X_run":{"n":12,"fw":70,"fh":79,"ax":38.4,"ay":78.5,"ref":84,"fps":12,"loop":true},"villager_grab":{"n":2,"fw":75,"fh":85,"ax":37.6,"ay":84.8,"ref":84,"fps":8,"loop":false},"villager_shout":{"n":2,"fw":63,"fh":80,"ax":27.8,"ay":80.1,"ref":84,"fps":8,"loop":false},"villager_down":{"n":1,"fw":75,"fh":36,"ax":43.8,"ay":35.3,"ref":84,"fps":8,"loop":false},"hunter_shoot":{"n":4,"fw":68,"fh":100,"ax":26.8,"ay":99.6,"ref":84,"fps":8,"loop":false},"hunter_down":{"n":1,"fw":95,"fh":39,"ax":52.0,"ay":38.6,"ref":84,"fps":8,"loop":false},"dog_pounce":{"n":4,"fw":143,"fh":122,"ax":81.3,"ay":121.7,"ref":84,"fps":8,"loop":false},"dog_down":{"n":1,"fw":138,"fh":43,"ax":77.8,"ay":42.1,"ref":84,"fps":8,"loop":false},"fort_thrust":{"n":4,"fw":103,"fh":88,"ax":36.8,"ay":87.5,"ref":84,"fps":8,"loop":false},"fort_down":{"n":1,"fw":77,"fh":35,"ax":40.7,"ay":34.5,"ref":84,"fps":8,"loop":false},"H_hurt":{"n":2,"fw":46,"fh":85,"ax":23.6,"ay":84.7,"ref":84,"fps":8,"loop":false},"W_hurt":{"n":1,"fw":114,"fh":65,"ax":64.3,"ay":64.6,"ref":84,"fps":8,"loop":false},"X_hurt":{"n":2,"fw":50,"fh":87,"ax":21.2,"ay":86.8,"ref":84,"fps":8,"loop":false}};
+const ANIM_META = {"H_idle":{"n":11,"fw":31,"fh":87,"ax":15.3,"ay":86.1,"ref":84,"fps":12,"loop":true},"H_walk":{"n":11,"fw":46,"fh":86,"ax":22.7,"ay":85.8,"ref":84,"fps":12,"loop":true},"H_run":{"n":14,"fw":55,"fh":86,"ax":27.5,"ay":85.2,"ref":84,"fps":12,"loop":true},"H_jump":{"n":11,"fw":51,"fh":88,"ax":24.2,"ay":87.6,"ref":84,"fps":12,"loop":false},"H_hide":{"n":6,"fw":43,"fh":65,"ax":14.5,"ay":64.4,"ref":84,"fps":12,"loop":true},"H_breath":{"n":6,"fw":43,"fh":67,"ax":14.8,"ay":66.5,"ref":84,"fps":12,"loop":true},"H_door":{"n":15,"fw":58,"fh":86,"ax":15.1,"ay":84.9,"ref":84,"fps":12,"loop":false},"H_nod":{"n":13,"fw":36,"fh":87,"ax":16.9,"ay":86.7,"ref":84,"fps":12,"loop":false},"H_shake":{"n":17,"fw":33,"fh":88,"ax":16.9,"ay":87.0,"ref":84,"fps":12,"loop":false},"W_idle":{"n":9,"fw":91,"fh":85,"ax":42.3,"ay":85.0,"ref":84,"fps":12,"loop":true},"W_walk":{"n":12,"fw":100,"fh":82,"ax":49.9,"ay":81.7,"ref":84,"fps":12,"loop":true},"W_run":{"n":12,"fw":105,"fh":82,"ax":51.5,"ay":81.1,"ref":84,"fps":12,"loop":true},"W_leap":{"n":11,"fw":111,"fh":92,"ax":49.5,"ay":91.8,"ref":84,"fps":12,"loop":false},"W_prone":{"n":6,"fw":104,"fh":47,"ax":52.8,"ay":46.1,"ref":84,"fps":12,"loop":true},"W_crawl":{"n":12,"fw":103,"fh":73,"ax":49.9,"ay":71.6,"ref":84,"fps":12,"loop":true},"W_howl":{"n":12,"fw":101,"fh":80,"ax":49.2,"ay":78.4,"ref":84,"fps":12,"loop":false},"W_bite":{"n":9,"fw":117,"fh":85,"ax":50.2,"ay":84.3,"ref":84,"fps":12,"loop":false},"X_idle":{"n":30,"fw":48,"fh":89,"ax":24.1,"ay":88.1,"ref":84,"fps":10,"loop":true},"X_walk":{"n":15,"fw":58,"fh":88,"ax":26.7,"ay":86.4,"ref":84,"fps":10,"loop":true},"morph_xw":{"n":30,"fw":103,"fh":88,"ax":65.2,"ay":85.2,"ref":84,"fps":10,"loop":false},"morph_xw_calm":{"n":30,"fw":96,"fh":90,"ax":55.3,"ay":87.0,"ref":84,"fps":10,"loop":false},"villager_walk":{"n":13,"fw":65,"fh":88,"ax":26.2,"ay":86.4,"ref":84,"fps":10,"loop":true},"villager_alert":{"n":12,"fw":70,"fh":83,"ax":25.9,"ay":81.6,"ref":84,"fps":10,"loop":false},"villager_run":{"n":5,"fw":102,"fh":83,"ax":50.0,"ay":82.5,"ref":84,"fps":10,"loop":true},"hunter_walk":{"n":14,"fw":75,"fh":89,"ax":39.2,"ay":87.7,"ref":84,"fps":10,"loop":true},"hunter_alert":{"n":10,"fw":72,"fh":86,"ax":41.7,"ay":84.3,"ref":84,"fps":10,"loop":false},"hunter_run":{"n":6,"fw":73,"fh":84,"ax":35.4,"ay":82.6,"ref":84,"fps":10,"loop":true},"dog_walk":{"n":13,"fw":141,"fh":89,"ax":60.9,"ay":86.0,"ref":84,"fps":10,"loop":true},"dog_alert":{"n":11,"fw":141,"fh":77,"ax":59.5,"ay":73.8,"ref":84,"fps":10,"loop":true},"dog_run":{"n":6,"fw":159,"fh":86,"ax":73.1,"ay":83.0,"ref":84,"fps":10,"loop":true},"fort_walk":{"n":14,"fw":68,"fh":92,"ax":26.4,"ay":89.9,"ref":84,"fps":10,"loop":true},"fort_alert":{"n":7,"fw":75,"fh":93,"ax":38.5,"ay":90.8,"ref":84,"fps":10,"loop":false},"fort_run":{"n":9,"fw":106,"fh":85,"ax":40.0,"ay":82.5,"ref":84,"fps":10,"loop":true},"morph_wild":{"n":30,"fw":56,"fh":90,"ax":25.3,"ay":87.1,"ref":84,"fps":10,"loop":false},"morph_calm":{"n":30,"fw":54,"fh":89,"ax":22.3,"ay":87.9,"ref":84,"fps":10,"loop":false},"villager_idle":{"n":30,"fw":118,"fh":86,"ax":74.3,"ay":85.2,"ref":84,"fps":10,"loop":true},"hunter_idle":{"n":30,"fw":61,"fh":86,"ax":22.4,"ay":85.4,"ref":84,"fps":10,"loop":true},"dog_idle":{"n":30,"fw":121,"fh":86,"ax":53.4,"ay":85.2,"ref":84,"fps":10,"loop":true},"fort_idle":{"n":30,"fw":74,"fh":86,"ax":36.0,"ay":85.4,"ref":84,"fps":10,"loop":true},"X_jump":{"n":14,"fw":69,"fh":84,"ax":35.6,"ay":83.1,"ref":84,"fps":12,"loop":false},"X_claw":{"n":8,"fw":92,"fh":83,"ax":53.0,"ay":82.5,"ref":84,"fps":24,"loop":false},"X_roar":{"n":12,"fw":66,"fh":86,"ax":30.6,"ay":85.0,"ref":84,"fps":12,"loop":false},"X_climb":{"n":18,"fw":64,"fh":88,"ax":29.8,"ay":87.4,"ref":84,"fps":12,"loop":true},"X_run":{"n":12,"fw":70,"fh":79,"ax":38.4,"ay":78.5,"ref":84,"fps":12,"loop":true},"villager_grab":{"n":2,"fw":75,"fh":85,"ax":37.6,"ay":84.8,"ref":84,"fps":8,"loop":false},"villager_shout":{"n":2,"fw":63,"fh":80,"ax":27.8,"ay":80.1,"ref":84,"fps":8,"loop":false},"villager_down":{"n":1,"fw":75,"fh":36,"ax":43.8,"ay":35.3,"ref":84,"fps":8,"loop":false},"hunter_shoot":{"n":4,"fw":68,"fh":100,"ax":26.8,"ay":99.6,"ref":84,"fps":8,"loop":false},"hunter_down":{"n":1,"fw":95,"fh":39,"ax":52.0,"ay":38.6,"ref":84,"fps":8,"loop":false},"dog_pounce":{"n":4,"fw":143,"fh":122,"ax":81.3,"ay":121.7,"ref":84,"fps":8,"loop":false},"dog_down":{"n":1,"fw":138,"fh":43,"ax":77.8,"ay":42.1,"ref":84,"fps":8,"loop":false},"fort_thrust":{"n":4,"fw":103,"fh":88,"ax":36.8,"ay":87.5,"ref":84,"fps":8,"loop":false},"fort_down":{"n":1,"fw":77,"fh":35,"ax":40.7,"ay":34.5,"ref":84,"fps":8,"loop":false},"H_hurt":{"n":2,"fw":46,"fh":85,"ax":23.6,"ay":84.7,"ref":84,"fps":8,"loop":false},"W_hurt":{"n":1,"fw":114,"fh":65,"ax":64.3,"ay":64.6,"ref":84,"fps":8,"loop":false},"X_hurt":{"n":2,"fw":50,"fh":87,"ax":21.2,"ay":86.8,"ref":84,"fps":8,"loop":false}};
 /* ================= THE WOLF — world data =================
    Each area is one horizontal strip ROWS tiles high. The grid is built
    by small helpers so the geometry stays readable and testable.
@@ -540,7 +541,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.5.4";
+const VERSION = "v0.5.5";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
@@ -791,7 +792,7 @@ function updatePlayer(dt){
     if(PRESS.down || PRESS.jump || ix!==0){ P.hidden=null; P.breathing=false; }
   } else if(PRESS.down && (P.form==="H"||P.form==="W") && P.onGround && !P.rage){
     const h = hideAt(P);
-    if(h){ P.hidden=h; P.x = h.x - F.w/2; P.vx=0; toast("隠れた"); }
+    if(h){ P.hidden=h; P.x = h.x - F.w/2; P.vx=0; toast("隠れた"); sfx("hide"); }
   }
   // ---- crawl (wolf with 獣道) ----
   const wantCrawl = P.form==="W" && S.abilities.trail && IN.down && !P.hidden && P.onGround;
@@ -801,6 +802,7 @@ function updatePlayer(dt){
   P.breathCD = Math.max(0,P.breathCD-dt);
   const still = Math.abs(P.vx)<8 && ix===0 && P.onGround;
   if(IN.breath && P.breathCD<=0 && P.breath>0 && (still || P.hidden) && P.form!=="X"){
+    if(!P.breathing) sfx("breath");
     P.breathing = true; P.breath -= dt;
     if(P.breath<=0){ P.breath=0; P.breathing=false; P.breathCD=BREATH_CD; toast("息が続かない"); }
   } else {
@@ -835,6 +837,7 @@ function updatePlayer(dt){
     if(leapReady){ jv = F.leapJump; P.leapAir=true; P.crawl=false; }
     if(P.leapAir && Math.abs(P.vx)>90) P.vx = Math.sign(P.vx)*F.leapSpd;
     P.vy = -jv; P.jbuf=0; P.coyote=0; P.onGround=false; P.jumpHeld=true;
+    sfx(P.leapAir ? "leap" : "jump", { vol: P.form==="X" ? 1 : 0.7 });
   }
   if(!IN.jump && P.jumpHeld && P.vy<0 && !P.rage){ P.vy *= 0.5; P.jumpHeld=false; }
   if(P.vy>=0) P.jumpHeld=false;
@@ -901,7 +904,7 @@ function moveY(P,dt){
       const t=tileAt(c,r);
       if(isSolid(t) || (t==="=" && prevBottom <= r*TILE+0.5)){
         ny = r*TILE - B.h; P.vy=0; P.onGround=true;
-        if(!wasGround && vy0>200 && G.fx) G.fx.push({kind:"dust_land", x:B.x+B.w/2, y:r*TILE, t:0});
+        if(!wasGround && vy0>200 && G.fx){ G.fx.push({kind:"dust_land", x:B.x+B.w/2, y:r*TILE, t:0}); sfx("land", { vol: P.form==="X" ? 1 : P.form==="W" ? 0.5 : 0.7, rate: P.form==="X" ? 0.8 : 1 }); }
         break;
       }
     }
@@ -911,6 +914,13 @@ function moveY(P,dt){
   P.y += ny - B.y;
   if(P.onGround && Math.abs(P.vx)>=70 && Math.abs(P.pvx||0)<70 && G.fx) G.fx.push({kind:"dust_run", x:B.x+B.w/2, y:pBox(P).y+B.h, dir:Math.sign(P.vx), t:0});
   P.pvx = P.vx;
+  if(P.onGround && Math.abs(P.vx)>20 && !P.hidden){
+    P.stepAcc = (P.stepAcc||0) + Math.abs(P.vx)*dt;
+    const stride = P.form==="X" ? 22 : P.form==="W" ? 20 : 15;
+    if(P.stepAcc >= stride){ P.stepAcc = 0;
+      const wood = G.area.still || tileAt(Math.floor((B.x+B.w/2)/TILE), Math.floor((pBox(P).y+B.h+1)/TILE))==="=";
+      sfx(wood ? "step_wood" : "step", { vol: P.crawl ? 0.15 : P.form==="W" ? 0.3 : P.form==="X" ? 0.75 : 0.45, rate: P.form==="X" ? 0.75 : P.form==="W" ? 1.2 : 1, gap: 0.08 }); }
+  }
 }
 function washBack(){
   const P=G.P;
@@ -934,6 +944,7 @@ function nearestEnemy(range){
 function startMorph(to, dur){
   const P=G.P;
   P.morph = { from:P.form, to, t:0, dur, wild: !!P.rage };
+  sfx("morph", { low: !!P.rage }); if(P.rage) sfx("growl");
   P.hidden=null; P.breathing=false; P.crawl=false;
 }
 function tryMorph(){
@@ -1003,6 +1014,7 @@ function doScent(){
   let found=false;
   const cx=P.x+FORMS[P.form].w/2;
   for(let r=0;r<ROWS;r++) for(let c=0;c<G.area.w;c++) if(G.grid[r][c]==="h" && Math.abs(c*TILE-cx)<150) found=true;
+  sfx("sniff");
   if(found){
     G.S.flags["rev:"+G.area.id]=true;
     for(let r=0;r<ROWS;r++) for(let c=0;c<G.area.w;c++) if(G.grid[r][c]==="h") G.grid[r][c]="v";
@@ -1018,7 +1030,7 @@ function doHowl(){
   for(let i=0;i<cells;i++) if(!arr.includes(i)) arr.push(i);
   const cx=P.x+FORMS.W.w/2;
   let rock=null; for(const h of G.area.howlRocks){ if(Math.abs(h.c*TILE+8-cx)<40) rock=h; }
-  G.fx.push({kind:"howl", x:cx, y:P.y, dir:P.facing, t:0});
+  G.fx.push({kind:"howl", x:cx, y:P.y, dir:P.facing, t:0}); sfx("howl");
   if(rock){
     for(const i of rock.targets){ const e=G.enemies[i]; if(e && e.state!=="down"){ e.state="distract"; e.t=8; e.dir=1; e.sus=0; } }
     toast("遠吠えが岩に響いた。見張りが向こうを向いた"); logEvent("howl","rock");
@@ -1037,7 +1049,7 @@ function doAttack(){
   if(P.form==="X"){
     P.atk=0.3; P.atkCD=0.45;
     const hx = P.facing>0 ? P.x+F.w : P.x-28;
-    G.fx.push({kind:"claw", x:hx+14, y:P.y+F.h*0.45, dir:P.facing, t:0});
+    G.fx.push({kind:"claw", x:hx+14, y:P.y+F.h*0.45, dir:P.facing, t:0}); sfx("claw");
     for(const e of G.enemies){ if(!e||e.state==="down") continue;
       if(e.x+e.T.w/2>hx && e.x-e.T.w/2<hx+28 && e.y>P.y && e.y-e.T.h<P.y+F.h) knockDown(e,"claw"); }
     // break barricades within reach
@@ -1049,7 +1061,7 @@ function doAttack(){
     const dog = biteTarget();
     if(!dog) return;
     P.atk=0.25; P.atkCD=0.8; P.vx = P.facing*120;
-    G.fx.push({kind:"bite", x:dog.x, y:dog.y-dog.T.h*0.6, dir:P.facing, t:0});
+    G.fx.push({kind:"bite", x:dog.x, y:dog.y-dog.T.h*0.6, dir:P.facing, t:0}); sfx("bite"); sfx("growl", { vol: 0.6 });
     knockDown(dog,"bite");
   }
 }
@@ -1060,7 +1072,7 @@ function biteTarget(){
 }
 function breakBarricade(c){
   for(const cc of [c-1,c,c+1]) for(let r=0;r<ROWS;r++) if(tileAt(cc,r)==="B"){ G.grid[r][cc]="."; G.S.flags["brk:"+G.area.id+":"+cc]=true; }
-  G.fx.push({kind:"splinter", x:c*TILE+8, y:10*TILE, t:0});
+  G.fx.push({kind:"splinter", x:c*TILE+8, y:10*TILE, t:0}); sfx("break");
   toast("柵を打ち壊した"); logEvent("break", G.area.id);
 }
 function knockDown(e, how){
@@ -1069,16 +1081,16 @@ function knockDown(e, how){
   if(isHuman){ G.S.record.harmedHumans++; addRumor(RUMOR_HARM,"人を傷つけた"); }
   else G.S.record.harmedDogs++;
   logEvent("harm", e.type+":"+how+":"+G.area.id+"#"+e.i);
-  G.fx.push({kind:"hit", x:e.x, y:e.y-e.T.h/2, t:0});
+  G.fx.push({kind:"hit", x:e.x, y:e.y-e.T.h/2, t:0}); sfx("hit"); sfx("down"); if(e.type==="dog") sfx("yelp", { vol: 0.7 });
 }
 function hurt(n, why){
   const P=G.P; if(P.inv>0) return;
-  P.hp -= n; P.inv = 1.2;
+  P.hp -= n; P.inv = 1.2; sfx("hurt"); if(P.form==="W") sfx("yelp");
   if(why) toast(why);
   if(P.hp<=0) caught("力尽きた…");
 }
 function caught(msg){
-  G.S.record.caught++; logEvent("caught", msg);
+  G.S.record.caught++; logEvent("caught", msg); sfx("caught");
   G.mode="caught"; G.caughtT=2.2; G.caughtMsg=msg;
 }
 function respawnAtRest(){
@@ -1112,8 +1124,8 @@ function useDoor(d){
   if(d.need==="farmer" && !S.flags.farmer_ok){ openDialog(["木戸の番が、首を横に振った。","よそ者の子は通せない、という身振りだ。"]); return; }
   if(d.need==="helped" && S.helped.length<1){ openDialog(["門の番は、腕を組んだまま動かない。","知らない子を、夜に川へ出すわけにはいかないらしい。"]); return; }
   if(d.need==="speech" && !S.abilities.speech){ openDialog(["門番が何か言っている。","…言葉が、分からない。"]); return; }
-  if(d.to){ enterArea(d.to, 4, "door"); return; }
-  S.flags["door:"+d.id]=true;
+  if(d.to){ sfx("door"); enterArea(d.to, 4, "door"); return; }
+  S.flags["door:"+d.id]=true; sfx("door"); P.gesture={n:"H_door", t0:performance.now(), dur:1100};
   for(let r=d.r0;r<=d.r1;r++){ setGrid(d.c,r,"."); setGrid(d.c+1,r,"."); }
   const msg = d.need==="farmer" ? ["番の男が、木戸の閂を外してくれた。","「ばあさまの言ってた子か」…そんな顔をした。"]
             : d.need==="helped" ? ["門の番が、渋々と門を開けた。","井戸の老人の話が、ここまで届いていたらしい。"]
@@ -1124,7 +1136,7 @@ function takePickup(p){
   const P=G.P, S=G.S;
   if(S.abilities[p.ab]) return;
   if(p.form==="W" && P.form!=="W"){ toast(p.name+"。…狼の鼻でなければ分からない"); return; }
-  S.abilities[p.ab]=true; logEvent("ability", p.ab);
+  S.abilities[p.ab]=true; logEvent("ability", p.ab); sfx("learn");
   openDialog(p.text);
 }
 function checkTouches(){
@@ -1203,7 +1215,7 @@ function doRest(){
   S.lastRest = { area:A.id, id:A.rest.id };
   P.hp = P.maxHp; P.fear = 0; P.rage=null; P.morph=null;
   if(P.form!=="H" && fitsForm(P,"H",false)) changeForm(P,"H");
-  G.morning = true;
+  G.morning = true; sfx("rest");
   saveGame();
   openDialog([ "体を丸めて、少し眠った。", "夜が明けて、人の姿に戻っている。", "（記録した）" ]);
 }
@@ -1253,10 +1265,15 @@ function hostile(e){
   if(e.type==="hunter") return !S.abilities.speech;
   return true; // fort
 }
+function near(o){ // volume and side of a sound made by something in the world, heard from Haru
+  const P=G.P, dx=o.x-(P.x+FORMS[P.form].w/2);
+  return { vol: Math.max(0.15, 1-Math.abs(dx)/420), pan: dx/260 };
+}
 function alertEnemy(e, why){
   if(e.state==="down") return;
   const P=G.P;
   const wasAlert = e.state==="alert";
+  if(!wasAlert){ sfx("alert"); if(e.type==="dog") sfx("bark", near(e)); }
   e.state = "alert"; e.lost=0; e.lastX = P.x;
   if(!wasAlert && !e.alerted){
     e.alerted = true;
@@ -1298,7 +1315,7 @@ function updateEnemies(dt){
     }
     // noise draws attention
     if(!sees && !smells && P.noise>0 && Math.abs(e.x-pcx)<P.noise && Math.abs(e.y-(PB.y+PB.h))<60 && (e.state==="patrol"||e.state==="search")){
-      e.state="sus"; e.t=2.5; e.lastX=pcx;
+      e.state="sus"; e.t=2.5; e.lastX=pcx; sfx("sus", { vol: 0.6 });
     }
     if(e.state==="distract"){ e.t-=dt; if(e.t<=0){ e.state="patrol"; } threat = threat>=99 ? threat : 0; if(threat<99){ sees=false; smells=false; } }
     if(threat>0 && e.state!=="alert" && e.state!=="flee"){
@@ -1306,7 +1323,7 @@ function updateEnemies(dt){
       if(e.sus>=1 || threat>=99){ e.sus=1;
         alertEnemy(e,"seen");
         if(P.form==="X" && e.type==="villager"){ e.state="flee"; e.t=4; }
-      } else if(e.state==="patrol"){ e.state="sus"; e.t=2; e.lastX=pcx; }
+      } else if(e.state==="patrol"){ e.state="sus"; e.t=2; e.lastX=pcx; sfx("sus", { vol: 0.6 }); if(e.type==="dog") sfx("growl", near(e)); }
     } else if(threat===0) e.sus=Math.max(0,e.sus-dt*0.5);
     // ---- behaviour ----
     let vx=0;
@@ -1334,8 +1351,8 @@ function updateEnemies(dt){
         else if(T.bow && P.form!=="H" && Math.abs(d)>50 && still) vx=0;
         else vx = e.dir*T.chase;
       }
-      if(T.bow && still && P.form!=="H" && e.cd<=0 && Math.abs(d)>30){ shootArrow(e); e.cd=1.6; e.pose={n:"hunter_shoot", t0:G.time, dur:0.5}; }
-      if(T.spear && still && Math.abs(d)<30 && Math.abs(e.y-(PB.y+PB.h))<24 && e.cd<=0){ e.cd=1.2; e.atk=0.25; e.pose={n:"fort_thrust", t0:G.time, dur:0.4}; if(!P.hidden) hurt(2,"槍に突かれた"); }
+      if(T.bow && still && P.form!=="H" && e.cd<=0 && Math.abs(d)>30){ shootArrow(e); e.cd=1.6; sfx("bow", near(e)); e.pose={n:"hunter_shoot", t0:G.time, dur:0.5}; }
+      if(T.spear && still && Math.abs(d)<30 && Math.abs(e.y-(PB.y+PB.h))<24 && e.cd<=0){ e.cd=1.2; e.atk=0.25; e.pose={n:"fort_thrust", t0:G.time, dur:0.4}; sfx("spear", near(e)); if(!P.hidden) hurt(2,"槍に突かれた"); }
       if(e.lost>2.5){ e.state="search"; e.t=3; }
     } else if(e.state==="search"){
       e.t-=dt; const d=e.lastX-e.x;
@@ -1376,7 +1393,7 @@ function updateArrows(dt){
   const P=G.P, B=pBox(P);
   for(const a of G.arrows){
     a.t+=dt; a.vy+=200*dt; a.x+=a.vx*dt; a.y+=a.vy*dt;
-    if(isSolid(tileAt(Math.floor(a.x/TILE),Math.floor(a.y/TILE)))){ a.dead=true; G.fx.push({kind:"arrowstuck", x:a.x, y:a.y, dir:Math.sign(a.vx)||1, t:0}); }
+    if(isSolid(tileAt(Math.floor(a.x/TILE),Math.floor(a.y/TILE)))){ a.dead=true; sfx("arrow_hit", near(a)); G.fx.push({kind:"arrowstuck", x:a.x, y:a.y, dir:Math.sign(a.vx)||1, t:0}); }
     if(!P.hidden && a.x>B.x && a.x<B.x+B.w && a.y>B.y && a.y<B.y+B.h){ a.dead=true; hurt(1,"矢が当たった"); }
     if(a.t>3) a.dead=true;
   }
@@ -1470,8 +1487,144 @@ function gameStep(dt){
 function clearPress(){ for(const k in PRESS) delete PRESS[k]; }
 function toast(text){ if(!G) return; if(G.toasts.length && G.toasts[G.toasts.length-1].text===text) { G.toasts[G.toasts.length-1].t=2.2; return; } G.toasts.push({text, t:2.2}); if(G.toasts.length>3) G.toasts.shift(); }
 
+/* NONO GAMES 標準の効果音モジュール（nono-sfx v1, 2026-12-07）
+   - 録音素材: Kenney の CC0 パック（Impact Sounds / RPG Audio / Interface Sounds）を MP3 にしたもの。
+     ゲームは使う分だけ assets/sfx/ に写し、SFX_FILES に「名前: [ファイル, ...]」で並べる（複数なら毎回ランダム）。
+   - 合成音: 動物の声など素材にないものは Web Audio で作る（SFX_SYNTH）。
+   - 音はゲームの AudioContext（AC）と主音量（master）に流す。BGM の ON/OFF がそのまま効く。
+   使い方: sfxInit(AC, master, "assets/sfx/") を音の解錠後に1回、あとは sfx("名前", {vol, rate, pan})。 */
+const SFX = { ac:null, out:null, base:"", buf:{}, loading:{}, last:{} };
+const SFX_FILES = {};   // the game fills this: name -> [file, ...]
+const SFX_SYNTH = {};   // name -> function(ac, out, t, opt)
+function sfxInit(ac, master, base){
+  if(SFX.ac || !ac) return;
+  SFX.ac = ac; SFX.base = base || "assets/sfx/";
+  SFX.out = ac.createGain(); SFX.out.gain.value = 0.8; SFX.out.connect(master || ac.destination);
+  for(const k in SFX_FILES) for(const f of SFX_FILES[k]) sfxLoad(f);
+}
+function sfxLoad(f){
+  if(SFX.buf[f] || SFX.loading[f] || !SFX.ac) return;
+  SFX.loading[f] = true;
+  fetch(SFX.base + f).then(r=>r.arrayBuffer()).then(a=>new Promise((ok,ng)=>SFX.ac.decodeAudioData(a, ok, ng)))
+    .then(b=>{ SFX.buf[f]=b; }).catch(()=>{}).finally(()=>{ SFX.loading[f]=false; });
+}
+function sfx(name, opt){
+  const ac=SFX.ac; if(!ac || ac.state!=="running") return;
+  const o=opt||{}, t=ac.currentTime;
+  // the same sound at most every 40 ms (footsteps and hits pile up otherwise)
+  if(SFX.last[name] && t-SFX.last[name] < (o.gap||0.04)) return; SFX.last[name]=t;
+  let node = SFX.out;
+  if(o.pan && ac.createStereoPanner){ const p=ac.createStereoPanner(); p.pan.value=Math.max(-1,Math.min(1,o.pan)); p.connect(node); node=p; }
+  if(SFX_SYNTH[name]){ SFX_SYNTH[name](ac, node, t, o); return; }
+  const list=SFX_FILES[name]; if(!list) return;
+  const f=list[(Math.random()*list.length)|0], b=SFX.buf[f]; if(!b){ sfxLoad(f); return; }
+  const s=ac.createBufferSource(), g=ac.createGain();
+  s.buffer=b; s.playbackRate.value=(o.rate||1)*(1+(Math.random()-0.5)*(o.vary===undefined?0.08:o.vary));
+  g.gain.value=o.vol===undefined?1:o.vol; s.connect(g); g.connect(node); s.start(t);
+}
+/* ---- synth helpers ---- */
+function sfxNoise(ac, sec){
+  const n=Math.floor(ac.sampleRate*sec), b=ac.createBuffer(1,n,ac.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=Math.random()*2-1; return b;
+}
+function sfxEnv(g, t, a, peak, hold, rel){
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a);
+  g.gain.setValueAtTime(peak,t+a+hold); g.gain.exponentialRampToValueAtTime(0.0001,t+a+hold+rel);
+}
+// a voiced animal cry: a buzzy tone through two formant filters, pitch following a contour [[time, Hz], ...]
+function sfxVoice(ac, out, t, contour, o){
+  const osc=ac.createOscillator(), vib=ac.createOscillator(), vg=ac.createGain(), f1=ac.createBiquadFilter(), f2=ac.createBiquadFilter(), g=ac.createGain(), mix=ac.createGain();
+  osc.type="sawtooth"; f1.type="bandpass"; f1.frequency.value=o.f1||700; f1.Q.value=4; f2.type="bandpass"; f2.frequency.value=o.f2||1500; f2.Q.value=6;
+  vib.frequency.value=o.vibHz||5; vg.gain.value=o.vib||6; vib.connect(vg); vg.connect(osc.frequency);
+  osc.frequency.setValueAtTime(contour[0][1], t);
+  for(const [dt,hz] of contour.slice(1)) osc.frequency.exponentialRampToValueAtTime(hz, t+dt);
+  const end=contour[contour.length-1][0];
+  osc.connect(f1); osc.connect(f2); f1.connect(mix); f2.connect(mix); mix.connect(g); g.connect(out);
+  sfxEnv(g, t, o.att||0.05, o.vol||0.35, Math.max(0,end-(o.att||0.05)-(o.rel||0.3)), o.rel||0.3);
+  if(o.breath){ const n=ac.createBufferSource(), nf=ac.createBiquadFilter(), ng=ac.createGain(); n.buffer=sfxNoise(ac,end+0.1);
+    nf.type="bandpass"; nf.frequency.value=o.f1||700; nf.Q.value=1.5; n.connect(nf); nf.connect(ng); ng.connect(out); sfxEnv(ng,t,0.02,o.breath,Math.max(0,end-0.2),0.15); n.start(t); n.stop(t+end+0.1); }
+  osc.start(t); vib.start(t); osc.stop(t+end+0.05); vib.stop(t+end+0.05);
+}
+function sfxPuff(ac, out, t, sec, hz, q, vol){
+  const n=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); n.buffer=sfxNoise(ac,sec);
+  f.type="bandpass"; f.frequency.value=hz; f.Q.value=q; n.connect(f); f.connect(g); g.connect(out); sfxEnv(g,t,0.01,vol,sec*0.3,sec*0.6); n.start(t); n.stop(t+sec);
+}
+/* ---- standard synth voices ---- */
+SFX_SYNTH.howl   = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,380],[0.35,640],[1.3,600],[1.9,430]],{f1:800,f2:1600,vib:9,vibHz:5.5,att:0.25,rel:0.6,vol:0.3*(o.vol||1),breath:0.04});
+SFX_SYNTH.bark   = (ac,out,t,o)=>{ for(let k=0;k<(o.times||2);k++) sfxVoice(ac,out,t+k*0.22,[[0,330],[0.05,420],[0.14,260]],{f1:650,f2:1400,vib:0,att:0.01,rel:0.08,vol:0.45*(o.vol||1),breath:0.12}); };
+SFX_SYNTH.growl  = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,90],[0.4,110],[0.9,85]],{f1:350,f2:900,vib:20,vibHz:28,att:0.08,rel:0.25,vol:0.4*(o.vol||1),breath:0.1});
+SFX_SYNTH.roar   = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,140],[0.25,220],[0.9,170],[1.3,110]],{f1:500,f2:1100,vib:25,vibHz:22,att:0.06,rel:0.4,vol:0.45*(o.vol||1),breath:0.2});
+SFX_SYNTH.yelp   = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,700],[0.08,1000],[0.25,600]],{f1:900,f2:2000,vib:0,att:0.01,rel:0.12,vol:0.3*(o.vol||1)});
+SFX_SYNTH.sniff  = (ac,out,t,o)=>{ for(let k=0;k<3;k++) sfxPuff(ac,out,t+k*0.13,0.09,2600,2,0.25*(o.vol||1)); };
+SFX_SYNTH.breath = (ac,out,t,o)=>sfxPuff(ac,out,t,0.5,900,0.8,0.12*(o.vol||1));
+SFX_SYNTH.whoosh = (ac,out,t,o)=>{ const n=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); n.buffer=sfxNoise(ac,0.3);
+  f.type="bandpass"; f.Q.value=3; f.frequency.setValueAtTime(600,t); f.frequency.exponentialRampToValueAtTime(3000,t+0.22);
+  n.connect(f); f.connect(g); g.connect(out); sfxEnv(g,t,0.04,0.3*(o.vol||1),0.06,0.18); n.start(t); n.stop(t+0.3); };
+SFX_SYNTH.shimmer= (ac,out,t,o)=>{ [0,0.07,0.14,0.21].forEach((d,i)=>{ const s=ac.createOscillator(), g=ac.createGain(); s.type="triangle";
+  s.frequency.value=[660,880,990,1320][i]*(o.low?0.5:1); s.connect(g); g.connect(out); sfxEnv(g,t+d,0.01,0.08*(o.vol||1),0.05,0.5); s.start(t+d); s.stop(t+d+0.7); }); };
+
+/* THE WOLF: which sound plays for what (NONO GAMES sfx standard, Kenney CC0 + synth voices in sfx.js) */
+Object.assign(SFX_FILES, {
+  step:      ["footstep_grass_000.mp3","footstep_grass_001.mp3","footstep_grass_002.mp3","footstep_grass_003.mp3","footstep_grass_004.mp3"],
+  step_wood: ["footstep_wood_000.mp3","footstep_wood_001.mp3","footstep_wood_002.mp3","footstep_wood_003.mp3","footstep_wood_004.mp3"],
+  jump:      ["cloth1.mp3","cloth2.mp3"],
+  leap:      ["cloth4.mp3"],
+  land:      ["impactSoft_medium_000.mp3","impactSoft_medium_001.mp3"],
+  hide:      ["cloth3.mp3","handleSmallLeather.mp3"],
+  door:      ["doorOpen_1.mp3","doorOpen_2.mp3"],
+  break:     ["impactWood_heavy_000.mp3","impactWood_heavy_001.mp3","impactPlank_medium_000.mp3"],
+  claw:      ["knifeSlice.mp3","knifeSlice2.mp3"],
+  bite:      ["impactPunch_medium_000.mp3","impactPunch_medium_001.mp3"],
+  hit:       ["impactPunch_heavy_000.mp3","impactPunch_heavy_001.mp3"],
+  down:      ["impactSoft_heavy_000.mp3","impactSoft_heavy_001.mp3"],
+  hurt:      ["impactPunch_medium_000.mp3","impactPunch_medium_001.mp3"],
+  bow:       ["drawKnife2.mp3"],
+  spear:     ["drawKnife1.mp3"],
+  arrow_hit: ["impactWood_light_000.mp3","impactWood_light_001.mp3"],
+  caught:    ["bong_001.mp3"],
+  sus:       ["question_001.mp3"],
+  alert:     ["error_003.mp3"],
+  learn:     ["confirmation_002.mp3"],
+  pickup:    ["pluck_001.mp3"],
+  rest:      ["maximize_006.mp3"],
+  ui_next:   ["click_001.mp3"],
+  ui_choose: ["select_001.mp3"],
+  ui_open:   ["open_001.mp3"],
+  ui_close:  ["close_001.mp3"],
+});
+SFX_SYNTH.morph = (ac,out,t,o)=>{ SFX_SYNTH.shimmer(ac,out,t,{low:o.low, vol:o.low?1.2:0.9}); SFX_SYNTH.whoosh(ac,out,t,{vol:0.8}); };
+
 /* ================= THE WOLF — screens, drawing, input UI ================= */
-const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const cv = document.getElementById("cv"), MAINCTX = cv.getContext("2d");
+let ctx = MAINCTX;   // drawing goes here; characters are drawn on a side layer first (tintBegin/tintEnd)
+
+/* ---------------- characters take on the scene's light ----------------
+   Generated sprites are lit for daylight; at night they would glow against the dark
+   backgrounds. Characters are drawn on a side layer, washed with the scene's colour
+   (night blue, moonlight, warm morning, the den's earth), then laid on the picture. */
+const CL = document.createElement("canvas"), clx = CL.getContext("2d");
+function sceneTint(){
+  if(!G || !G.area) return null;
+  if(G.area.still) return "rgba(34,22,12,0.30)";                 // the den
+  const id = G.bgCur || "";
+  if(/-D$/.test(id)) return "rgba(255,196,150,0.07)";           // morning
+  if(/-M$/.test(id)) return "rgba(46,70,140,0.26)";             // full moon
+  return "rgba(14,20,50,0.36)";                                  // night
+}
+function tintBegin(){
+  if(CL.width!==cv.width || CL.height!==cv.height){ CL.width=cv.width; CL.height=cv.height; }
+  clx.setTransform(1,0,0,1,0,0); clx.globalAlpha=1; clx.globalCompositeOperation="source-over"; clx.clearRect(0,0,CL.width,CL.height);
+  clx.setTransform(MAINCTX.getTransform()); clx.imageSmoothingEnabled=false; clx.globalAlpha=MAINCTX.globalAlpha;
+  ctx = clx;
+}
+function tintEnd(){
+  ctx = MAINCTX;
+  const t = sceneTint();
+  clx.save(); clx.setTransform(1,0,0,1,0,0); clx.globalAlpha=1;
+  if(t){ clx.globalCompositeOperation="source-atop"; clx.fillStyle=t; clx.fillRect(0,0,CL.width,CL.height); }
+  clx.restore();
+  MAINCTX.save(); MAINCTX.setTransform(1,0,0,1,0,0); MAINCTX.globalAlpha=1; MAINCTX.drawImage(CL,0,0); MAINCTX.restore();
+}
 let gameShown = false;
 
 /* ---------------- generated object images (cut from the magenta sheets) ---------------- */
@@ -1551,6 +1704,8 @@ function drawAnim(name, t, x, feet, dir, h, opt){ // feet-centred; h = standing 
 function playerAnim(P, form, moving){
   if(P.inv>0.9 && typeof ANIM_META!=="undefined" && ANIM_META[form+"_hurt"]){ const M=ANIM_META[form+"_hurt"]; return [form+"_hurt", Math.min(M.n-1, Math.floor((1.2-P.inv)/0.3*M.n))]; }  // the first moment after a hit
   if(form==="H"){
+    const gz = P.gesture, AMg = typeof ANIM_META!=="undefined" && gz && ANIM_META[gz.n];
+    if(AMg){ const k=(performance.now()-gz.t0)/gz.dur; if(k<1) return [gz.n, Math.floor(k*AMg.n)]; P.gesture=null; }  // nod, shake, pull a door (real time: dialogs pause the game)
     if(P.hidden) return ["H_hide"]; if(P.breathing) return ["H_breath"];
     if(!P.onGround) return ["H_jump", P.vy<-150?3 : P.vy<-40?4 : P.vy<40?5 : P.vy<150?7 : 8];
     if(moving) return [Math.abs(P.vx)>60 ? "H_run" : "H_walk"]; return ["H_idle"];
@@ -1642,7 +1797,7 @@ function drawEnemy(e){
   if(live){ eo.bob=0; }
   eo.frame = frame;
   if(drawAnim(an, live ? G.time-e.animT0 : G.time+e.i*0.37, x, y, f, CHR[e.type].h, eo) || drawChr(e.type, x, y, f, eo)){
-    drawMark(e, y-CHR[e.type].h);
+    (G._marks||(G._marks=[])).push([e, y-CHR[e.type].h]);   // balloons go on after the light wash
     return;
   }
   ctx.save(); ctx.translate(Math.round(x),Math.round(y));
@@ -1666,7 +1821,7 @@ function drawEnemy(e){
   }
   ctx.restore();
   // state marks
-  drawMark(e, y-e.T.h-2);
+  (G._marks||(G._marks=[])).push([e, y-e.T.h-2]);
 }
 function drawCone(e){
   if(!e.T.see || e.state==="down" || e.state==="flee") return;
@@ -1824,7 +1979,8 @@ function drawObjectsBack(){
   for(const n of A.npcs){ const x=n.c*TILE+8+ox, y=groundY(n.c)+oy;
     if(n.id==="trapped" && S.helped.includes("hunter")) continue;
     const ni=NPC_IMG[n.kind];
-    if(!(ni && drawObj(ni[0], x, y+1, ni[1]))){
+    tintBegin(); const npcOk = ni && drawObj(ni[0], x, y+1, ni[1]); tintEnd();
+    if(!npcOk){
       const body = {oldwoman:"#8a7060", oldman:"#6a6a70", hermit:"#4a5a48", hunter:"#7a5a3a", maid:"#5a4a6a"}[n.kind]||"#777";
       rect(x-3,y-10,6,10,"#2b2a30"); rect(x-5,y-20,10,11,body); rect(x-4,y-28,8,8,"#d8b898"); rect(x-4,y-29,8,3, n.kind==="oldwoman"||n.kind==="oldman"?"#d0d0d0":"#3a3028"); }
     if(n.id==="trapped" && !drawObj("p_trap", x-10, y+1, 5)) rect(x-8,y-3,16,3,"#9a9aa0");
@@ -1863,6 +2019,7 @@ function drawPlayer(){
   const P=G.P, F=FORMS[P.form], ox=-G.cam.x, oy=-G.cam.y;
   const x=P.x+F.w/2+ox, y=P.y+F.h+oy;
   if(P.inv>0 && Math.floor(P.inv*12)%2===0) return;
+  tintBegin();
   ctx.save();
   if(P.hidden) ctx.globalAlpha=0.45;
   const moving=Math.abs(P.vx)>10;
@@ -1883,6 +2040,7 @@ function drawPlayer(){
     ctx.globalAlpha=1; drawFxFrame("morph", k*4, x, y-FORMS.X.h*0.5, P.facing);
   } else drawForm(P.form, x, y, P, moving);
   ctx.restore();
+  tintEnd();
   if(inMoonLight(P)) drawFxFrame("moonmote", (G.time*6)%4, x, y-FORMS[P.form].h*0.6, 1, 0.9);
   if(P.breathing){ const k=P.breath/BREATH_MAX; rect(x-10,y-FORMS[P.form].h-8,20,2,"#1a2030"); rect(x-10,y-FORMS[P.form].h-8,20*k,2,"#8ac0ff"); }
   else if(P.breathCD>0){ rect(x-10,y-FORMS[P.form].h-8,20*(1-P.breathCD/BREATH_CD),2,"#506080"); }
@@ -1945,7 +2103,11 @@ function render(){
   ctx.save(); ctx.translate(0,0);
   drawSprites(false); drawTiles(); drawSprites(true); drawDoorsClosed(); drawObjectsBack();
   for(const e of G.enemies) if(e){ ctx.save(); ctx.translate(-G.cam.x,-G.cam.y); drawCone(e); ctx.restore(); }
+  G._marks = [];
+  tintBegin();
   for(const e of G.enemies) if(e){ ctx.save(); ctx.translate(-G.cam.x,-G.cam.y); drawEnemy(e); ctx.restore(); }
+  tintEnd();
+  ctx.save(); ctx.translate(-G.cam.x,-G.cam.y); for(const [e,top] of G._marks) drawMark(e, top); ctx.restore();
   drawPlayer(); drawHidesFront(); drawFx();
   ctx.restore();
   drawHUD();
@@ -1983,7 +2145,7 @@ function drawMap(){
   text("● 今いる場所　■ 休み場　月 月の光　人 人の手が要る　言 言葉が要る　爪 人狼の力", 14, VH-26, "#8a94b0", 8);
   text("匂 匂いを辿る　獣 獣道　跳 大跳躍　吠 遠吠え　影 影歩き　（地図 をもう一度押すと閉じる）", 14, VH-12, "#8a94b0", 8);
 }
-function toggleMap(){ if(!G||G.dialog||G.mode!=="play") return; G.mapOpen=!G.mapOpen; G.menuOpen=false; }
+function toggleMap(){ if(!G||G.dialog||G.mode!=="play") return; G.mapOpen=!G.mapOpen; G.menuOpen=false; sfx(G.mapOpen ? "ui_open" : "ui_close"); }
 
 /* ---------------- dialog (HTML, pauses the game) ---------------- */
 const dlgEl=document.getElementById("dlg"), dlgText=document.getElementById("dlgText"), dlgChoices=document.getElementById("dlgChoices");
@@ -2004,6 +2166,7 @@ function renderDialog(){
 }
 function dialogAdvance(){
   const D=G.dialog; if(!D) return;
+  sfx("ui_next", { vol: 0.5 });
   const it=D.items[D.i];
   if(typeof it!=="string"){ chooseDialog(0); return; }
   D.i++;
@@ -2013,6 +2176,8 @@ function dialogAdvance(){
 function dialogMove(d){ /* keyboard choice cursor: first/second via 1/2 keys is enough on touch; arrows pick first/last */ }
 function chooseDialog(k){
   const D=G.dialog; const it=D.items[D.i]; const c=it.choices[k];
+  sfx("ui_choose");
+  if(c && G.P.form==="H"){ if(/^頷く/.test(c.t)) G.P.gesture={n:"H_nod", t0:performance.now(), dur:1100}; else if(/^首を振る/.test(c.t)) G.P.gesture={n:"H_shake", t0:performance.now(), dur:1300}; }
   G.dialog=null; renderDialog();
   if(c && c.f) c.f();
 }
