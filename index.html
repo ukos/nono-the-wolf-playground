@@ -55,10 +55,14 @@
   #cv{display:block;background:#05070f;image-rendering:pixelated}
   /* touch controls: same size, fixed places (KINESIA layout) */
   #touch{position:fixed;inset:0;pointer-events:none;z-index:6}
+  /* a held button must never start text selection or the iOS long-press callout */
+  html,body,#touch,.tbtn,.topbtn,.bgmbtn,#dlg,#ending{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  /* the whole page: a long press anywhere (also across buttons) must not select text */
   .tbtn{position:absolute;pointer-events:auto;width:62px;height:62px;border-radius:50%;
     background:rgba(16,24,52,.5);border:1.5px solid rgba(216,180,90,.8);color:#e9e4d4;font-size:13px;
     display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;touch-action:none}
   .tbtn.on{background:rgba(70,90,160,.7)}
+  .tbtn.ready{border-color:#ffd77a;box-shadow:0 0 12px rgba(255,210,120,.55);color:#fff3cf}
   #tb-left{left:14px;bottom:22px} #tb-right{left:92px;bottom:22px} #tb-down{left:53px;bottom:100px}
   #tb-jump{right:14px;bottom:22px} #tb-act{right:92px;bottom:22px;font-size:12px} #tb-attack{right:170px;bottom:22px}
   #tb-breath{right:14px;bottom:100px} #tb-morph{right:92px;bottom:100px}
@@ -105,7 +109,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.5.7</div>
+      <div class="ver2">v0.5.9</div>
     </div>
   </div>
   <div id="game">
@@ -542,7 +546,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.5.7";
+const VERSION = "v0.5.9";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
@@ -575,7 +579,7 @@ function freshState(){
     v:1,   // the save layout is unchanged since v0.4.0; new items fill in from these defaults
     abilities:{ scent:false, trail:false, leap:false, control:false, howl:false, speech:false, shadow:false },
     flags:{}, helped:[], restsVisited:[], lastRest:{ area:"A01N", id:"nest" },
-    explore:{ cells:{}, gatesSeen:{} },
+    explore:{ cells:{}, gatesSeen:{}, cols:{} },
     rumor:{ value:0, max:0 },
     record:{ found:0, caught:0, harmedHumans:0, harmedDogs:0, events:[] },
     meta:{ playtimeSec:0, cleared:false },
@@ -604,7 +608,7 @@ function loadGame(){
   // v0.4.0 saves rested at the den's mouth in A01; the den is its own room now
   if(S.lastRest.area==="A01") S.lastRest = { area:"A01N", id:"nest" };
   S.restsVisited = S.restsVisited.map(k=>k==="A01:nest" ? "A01N:nest" : k);
-  if(d.explore){ S.explore.cells = d.explore.cells||{}; S.explore.gatesSeen = d.explore.gatesSeen||{}; }
+  if(d.explore){ S.explore.cells = d.explore.cells||{}; S.explore.gatesSeen = d.explore.gatesSeen||{}; S.explore.cols = d.explore.cols||{}; }
   if(d.rumor){ S.rumor.value = +d.rumor.value||0; S.rumor.max = +d.rumor.max||0; }
   if(d.record) for(const k in S.record) if(d.record[k]!==undefined) S.record[k]=d.record[k];
   if(d.meta) for(const k in S.meta) if(d.meta[k]!==undefined) S.meta[k]=d.meta[k];
@@ -1118,6 +1122,16 @@ function interact(){
       S.flags["got:"+it.id]=true; toast(it.name+"を拾った"); return; } }
   for(const p of A.pickups){ if(nearC(p.c,20)){ takePickup(p); return; } }
 }
+// what the 調べる button would do here, as a short verb for the button (null: nothing in reach)
+function actionLabel(){
+  const P=G.P, A=G.area, S=G.S;
+  if(A.rest && nearC(A.rest.c,20) && !P.hidden) return A.rest.door ? "巣穴へ" : "休む";
+  for(const n of A.npcs){ if(nearC(n.c,22)){ if(n.id==="trapped" && S.helped.includes("hunter")) continue; return "話す"; } }
+  for(const d of A.doors){ if(nearC(d.c, d.visual?18:30)){ if(d.exit) return "外へ"; if(d.to) return "入る"; if(!S.flags["door:"+d.id]) return "開ける"; } }
+  for(const it of A.items){ if(nearC(it.c,16) && S.flags[it.needFlag] && !S.flags["got:"+it.id]) return "拾う"; }
+  for(const p of A.pickups){ if(nearC(p.c,20) && !S.abilities[p.ab]) return "調べる"; }
+  return null;
+}
 function useDoor(d){
   const P=G.P, S=G.S;
   if(d.exit){ const b=G.area.back; enterArea(b.area, b.c, "door"); return; }
@@ -1415,6 +1429,11 @@ function markExplore(){
   const cell = Math.floor((G.P.x)/(30*TILE));
   const arr = G.S.explore.cells[A.id] || (G.S.explore.cells[A.id]=[]);
   if(!arr.includes(cell)) arr.push(cell);
+  // columns seen on screen, for the map's terrain
+  const cols = G.S.explore.cols || (G.S.explore.cols={});
+  let st = cols[A.id] || "0".repeat(A.w); if(st.length!==A.w) st = st.padEnd(A.w,"0").slice(0,A.w);
+  const v0=Math.max(0,Math.floor(G.cam.x/TILE)), v1=Math.min(A.w-1, v0+Math.ceil(VW/TILE));
+  if(st.slice(v0,v1+1).includes("0")) cols[A.id] = st.slice(0,v0) + "1".repeat(v1-v0+1) + st.slice(v1+1);
   // gates in view get pinned automatically (GDD 13.3)
   const c0=Math.floor(G.cam.x/TILE), c1=c0+Math.ceil(VW/TILE);
   for(const g of gatesOf(A)) if(g.c>=c0 && g.c<=c1) G.S.explore.gatesSeen[A.id+":"+g.c] = g.icon;
@@ -1965,11 +1984,11 @@ function drawObjectsBack(){
     if(A.still){ /* the den picture shows the bed */ }
     else if(A.rest.nest){ ctx.fillStyle="#05060c"; ctx.beginPath(); ctx.ellipse(x,y,16,12,0,Math.PI,0); ctx.fill(); }
     else if(!drawObj("p_rest", x, y+1, 9)){ rect(x-8,y-3,16,3,"#3a2c22"); rect(x-3,y-6,6,3,"#c06030"); rect(x-1,y-8,2,2,"#f0b040"); }
-    if(nearC(A.rest.c,20)) text(A.rest.door ? "調べる：巣穴に入る" : "調べる：休む", x, y-30, "#e8e0c0", 8, "center"); }
+    if(nearC(A.rest.c,20)) text(A.rest.door ? "巣穴に入る" : "休む", x, y-30, "#e8e0c0", 8, "center"); }
   for(const d of A.doors){ if(!d.visual) continue; const x=d.c*TILE+ox, y=groundY(d.c)+oy;
     if(!d.hidden && !(d.obj && drawObj(d.obj, x+8, y, 50))){
       rect(x-6,y-44,30,4,"#3a2a1a"); rect(x-4,y-40,4,40,"#3a2a1a"); rect(x+16,y-40,4,40,"#3a2a1a"); rect(x,y-36,16,36,"#22160c"); }
-    if(nearC(d.c,20)) text(d.hidden ? "調べる："+d.name : d.name, x+8, y-58, "#e8e0c0", 8, "center"); }
+    if(nearC(d.c,20)) text(d.name, x+8, y-58, "#e8e0c0", 8, "center"); }
   for(const h of A.howlRocks){ const x=h.c*TILE+8+ox, y=groundY(h.c)+oy; if(!drawObj("p_howlrock", x, y+1, 22)){ rect(x-9,y-12,18,12,"#3c4258"); rect(x-5,y-16,10,4,"#3c4258"); } }
   for(const p of A.pickups){ const x=p.c*TILE+8+ox, y=groundY(p.c)+oy, pi=PICK_IMG[p.ab], got=S.abilities[p.ab];
     if(!(pi && drawObj(pi[0], x, y+1, pi[1]))){ if(got) continue; rect(x-7,y-8,14,8,"#4a5270"); }
@@ -1985,7 +2004,7 @@ function drawObjectsBack(){
       const body = {oldwoman:"#8a7060", oldman:"#6a6a70", hermit:"#4a5a48", hunter:"#7a5a3a", maid:"#5a4a6a"}[n.kind]||"#777";
       rect(x-3,y-10,6,10,"#2b2a30"); rect(x-5,y-20,10,11,body); rect(x-4,y-28,8,8,"#d8b898"); rect(x-4,y-29,8,3, n.kind==="oldwoman"||n.kind==="oldman"?"#d0d0d0":"#3a3028"); }
     if(n.id==="trapped" && !drawObj("p_trap", x-10, y+1, 5)) rect(x-8,y-3,16,3,"#9a9aa0");
-    if(nearC(n.c,22)) text("調べる："+n.name, x, y-(ni?ni[1]:28)-8, "#e8e0c0", 8, "center"); }
+    if(nearC(n.c,22)) text(n.name, x, y-(ni?ni[1]:28)-8, "#e8e0c0", 8, "center"); }
   for(const dc of A.decor){ const x=dc.c*TILE+ox, y=groundY(dc.c)+oy;
     if(dc.kind==="thicket"){ ctx.fillStyle="#13302a"; ctx.beginPath(); ctx.arc(x+8,y-10,12,0,7); ctx.fill(); }
     if(dc.kind==="ropeL"||dc.kind==="ropeR"){ rect(x+4,y-20,2,20,"#6a5030"); ctx.strokeStyle="#6a5030"; ctx.beginPath(); ctx.moveTo(x+5,y-18); ctx.lineTo(x+(dc.kind==="ropeL"?30:-20),y+30); ctx.stroke(); } }
@@ -2116,37 +2135,133 @@ function render(){
 }
 
 /* ---------------- map (GDD 13) ---------------- */
-function drawMap(){
-  const S=G.S;
-  ctx.fillStyle="rgba(4,6,16,0.94)"; ctx.fillRect(0,0,VW,VH);
-  text("地図", 14, 14, "#e8dcb0", 12);
-  const cellW=8, cellH=22;
-  AREAS.list.forEach((A,i)=>{
-    const row=Math.floor(i/5), col=i%5;
-    const nCells=Math.ceil(A.w/30);
-    const x0=14+col*92, y0=44+row*96;
-    const seen=S.explore.cells[A.id]||[];
-    text(A.name, x0, y0-8, seen.length?"#d8d0b8":"#505870", 8);
-    for(let k=0;k<nCells;k++){
-      const x=x0+k*cellW, filled=seen.includes(k);
-      ctx.strokeStyle=filled?"#6c7cb0":"#262c44"; ctx.strokeRect(x+0.5,y0+0.5,cellW-1,cellH);
-      if(filled){ rect(x+1,y0+1,cellW-2,cellH-1, A.village?"#3a4a6a":"#2c3a5a"); }
-    }
-    // rest points
-    const restSeen = A.rest && (S.restsVisited.includes(A.id+":"+A.rest.id) || (A.rest.door && S.restsVisited.some(k=>k.startsWith(A.rest.door+":"))));
-    if(restSeen){ const k=Math.floor(A.rest.c/30); rect(x0+k*cellW+2,y0+cellH-6,4,4,"#f0b040"); }
-    // pinned gates
-    for(const g of gatesOf(A)){ const icon=S.explore.gatesSeen[A.id+":"+g.c]; if(!icon) continue;
-      const k=Math.floor(g.c/30); text(icon, x0+k*cellW+cellW/2, y0+cellH+9, "#e8a860", 7, "center"); }
-    // you are here
-    const here = G.area.sub ? AREAS.byId[G.area.back.area] : G.area;
-    if(here===A){ const px = G.area.sub ? G.area.back.c*TILE : G.P.x; const k=Math.floor(px/(30*TILE));
-      ctx.fillStyle="#ff6050"; ctx.beginPath(); ctx.arc(x0+k*cellW+cellW/2, y0+cellH/2, 3, 0, 7); ctx.fill(); }
-  });
-  text("● 今いる場所　■ 休み場　月 月の光　人 人の手が要る　言 言葉が要る　爪 人狼の力", 14, VH-26, "#8a94b0", 8);
-  text("匂 匂いを辿る　獣 獣道　跳 大跳躍　吠 遠吠え　影 影歩き　（地図 をもう一度押すと閉じる）", 14, VH-12, "#8a94b0", 8);
+/* ---------------- map (GDD 13): a metroidvania map of the journey ----------------
+   The ten areas are laid out as one road (left to right, then back along the lower row).
+   Each area shows its real terrain, but only the columns Haru has seen; the rest is fog.
+   Gates seen but not yet passed glow, places where something waits blink with ?,
+   and Haru's spot pulses. Areas not yet reached are ??? in the fog. */
+const MAP_TONE = { forest:"#3b6a4c", ridge:"#4f6288", field:"#7a7448", village:"#7a5e48", river:"#3f6a8a", marsh:"#4c6a50",
+  gorge:"#5e557a", mountain:"#566684", fort:"#7a5640", far:"#6a7aa0", interior:"#6a5a48" };
+const MAP_R0 = 3;   // the map leaves out the empty sky rows above this
+const AB_ORDER = [["scent","匂"],["trail","獣"],["leap","跳"],["control","制"],["howl","吠"],["speech","言"],["shadow","影"]];
+function mapTerrain(A){
+  if(A._mapImg) return A._mapImg;
+  const c=document.createElement("canvas"); c.width=A.w; c.height=ROWS; const g=c.getContext("2d");
+  const base=MAP_TONE[A.tone]||"#56607a";
+  for(let x=0;x<A.w;x++) for(let r=0;r<ROWS;r++){
+    const t=A.grid[r][x], above = r>0 ? A.grid[r-1][x] : ".";
+    let col=null;
+    if(t==="w") col="#2c5a8c";
+    else if(t==="=") col="#a08a60";
+    else if(t==="C") col="#7a7a90";
+    else if(t==="B") col="#8a5a30";
+    else if(t==="D") col="#c8a050";
+    else if(t==="F") col="#6a5a44";
+    else if(isSolid(t)||t==="h") col = !isSolid(above)&&above!=="h"&&above!=="w" ? "#c8d4e8" : base;   // surface line is light
+    if(col){ g.fillStyle=col; g.fillRect(x,r,1,1); }
+  }
+  A._mapImg=c; return c;
 }
-function toggleMap(){ if(!G||G.dialog||G.mode!=="play") return; G.mapOpen=!G.mapOpen; G.menuOpen=false; sfx(G.mapOpen ? "ui_open" : "ui_close"); }
+function seenCols(A){
+  const S=G.S, st=(S.explore.cols||{})[A.id];
+  const seen=new Uint8Array(A.w);
+  if(st) for(let x=0;x<A.w;x++) if(st.charCodeAt(x)===49) seen[x]=1;
+  for(const k of (S.explore.cells[A.id]||[])) for(let x=k*30;x<Math.min(A.w,k*30+30);x++) seen[x]=1;   // older saves and the howl
+  return seen;
+}
+function mapLayout(){
+  if(G._mapLayout) return G._mapLayout;
+  const L=AREAS.list.filter(A=>!A.sub), sx=0.42, R0=MAP_R0, h=(ROWS-R0)*4, gap=10, out=[];
+  const top=L.slice(0,5), low=L.slice(5);
+  const width = row => row.reduce((a,A)=>a+A.w*sx,0)+gap*(row.length-1);
+  let x=(VW-width(top))/2;                                     // upper row: left to right
+  for(const A of top){ out.push({A, x, y:70, w:A.w*sx, h, sx, sy:h/(ROWS-R0), row:0}); x+=A.w*sx+gap; }
+  let xr = x-gap;                                               // lower row: back from the right edge
+  for(const A of low){ const w=A.w*sx; out.push({A, x:xr-w, y:160, w, h, sx, sy:h/(ROWS-R0), row:1}); xr-=w+gap; }
+  G._mapLayout=out; return out;
+}
+function drawMap(){
+  const S=G.S, now=performance.now(), t0=G.mapOpenT||now, open=Math.min(1,(now-t0)/350);
+  // backdrop: night sky
+  const bg=ctx.createLinearGradient(0,0,0,VH); bg.addColorStop(0,"#060a1a"); bg.addColorStop(1,"#02030a");
+  ctx.fillStyle=bg; ctx.fillRect(0,0,VW,VH);
+  for(let k=0;k<40;k++){ const x=(k*97)%VW, y=(k*53)%120+6, a=0.25+0.25*Math.sin(now/600+k); ctx.fillStyle="rgba(200,210,255,"+a.toFixed(2)+")"; ctx.fillRect(x,y,1,1); }
+  const lay=mapLayout();
+  const here = G.area.sub ? AREAS.byId[G.area.back.area] : G.area;
+  // totals
+  let seenAll=0, all=0; for(const o of lay){ const s=seenCols(o.A); all+=o.A.w; for(const v of s) seenAll+=v; }
+  const pct=Math.round(seenAll/all*100);
+  text("地図", 14, 16, "#f0e2b0", 12);
+  text(here.name, 48, 16, "#c8d0e8", 9);
+  text("探索 "+pct+"%", 14, 38, "#f0e2b0", 9);
+  // abilities found
+  AB_ORDER.forEach(([k,ch],i)=>{ const x=70+i*15, y=38, got=S.abilities[k];
+    ctx.fillStyle = got ? "rgba(240,200,110,0.95)" : "rgba(60,70,100,0.6)"; ctx.beginPath(); ctx.arc(x+5,y,6,0,7); ctx.fill();
+    text(got?ch:"・", x+5, y+0.5, got?"#1a1408":"#8a94b0", 7, "center"); });
+  // the road between areas
+  for(let k=0;k<lay.length-1;k++){
+    const a=lay[k], b=lay[k+1], va=seenCols(a.A).includes(1), vb=seenCols(b.A).includes(1);
+    ctx.strokeStyle = vb ? "rgba(240,210,140,0.7)" : "rgba(120,130,170,0.35)"; ctx.setLineDash(vb?[]:[2,2]); ctx.lineWidth=1;
+    ctx.beginPath();
+    if(a.row===b.row){ const y=a.y+a.h*0.75; const x1=a.row===0?a.x+a.w:a.x, x2=a.row===0?b.x:b.x+b.w; ctx.moveTo(x1,y); ctx.lineTo(x2,y); }
+    else { const x=a.x+a.w-4; ctx.moveTo(x,a.y+a.h); ctx.lineTo(x,b.y); }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  lay.forEach((o,k)=>{
+    const A=o.A, seen=seenCols(A), visited=seen.includes(1), appear=Math.max(0,Math.min(1,open*3-k*0.18));
+    if(appear<=0) return;
+    ctx.save(); ctx.globalAlpha=appear;
+    const tone=MAP_TONE[A.tone]||"#56607a";
+    // fog body
+    ctx.fillStyle = visited ? "rgba(14,20,40,0.9)" : "rgba(10,14,28,0.85)"; ctx.fillRect(o.x,o.y,o.w,o.h);
+    // seen terrain, column runs
+    const img=mapTerrain(A); ctx.imageSmoothingEnabled=false;
+    let x=0; while(x<A.w){ if(!seen[x]){ x++; continue; } let e=x; while(e<A.w && seen[e]) e++;
+      ctx.drawImage(img, x,MAP_R0,e-x,ROWS-MAP_R0, o.x+x*o.sx, o.y, (e-x)*o.sx, o.h); x=e; }
+    // frame
+    if(A===here){ ctx.shadowColor="rgba(255,215,122,0.8)"; ctx.shadowBlur=6+3*Math.sin(now/300); }
+    ctx.strokeStyle = A===here ? "#ffd77a" : visited ? tone : "rgba(90,100,140,0.5)"; ctx.lineWidth = A===here ? 1.5 : 1;
+    if(!visited) ctx.setLineDash([3,2]); ctx.strokeRect(o.x+0.5,o.y+0.5,o.w-1,o.h-1); ctx.setLineDash([]); ctx.shadowBlur=0;
+    text(visited ? A.name : "？？？", o.x+o.w/2, o.y-6, A===here?"#ffd77a":visited?"#d8d0b8":"#5a6480", 8, "center");
+    if(!visited){ text("？", o.x+o.w/2, o.y+o.h/2, "rgba(140,150,190,"+(0.35+0.25*Math.sin(now/400+k)).toFixed(2)+")", 14, "center"); ctx.restore(); return; }
+    const px = c => o.x + (c+0.5)*o.sx, py = r => o.y + (r-MAP_R0)*o.sy;
+    // rest places
+    if(A.rest && seen[A.rest.c]){ const x=px(A.rest.c), y=py(GROUND)-3;
+      ctx.fillStyle="#f0a040"; ctx.beginPath(); ctx.moveTo(x,y-5); ctx.lineTo(x+3,y); ctx.lineTo(x-3,y); ctx.fill(); }
+    // gates: lit while still closed to Haru, dim once passed
+    for(const g of gatesOf(A)){ if(!seen[g.c] && !S.explore.gatesSeen[A.id+":"+g.c]) continue;
+      const open2 = gateOpen(A,g), x=px(g.c), y=o.y-0+o.h*0.35;
+      ctx.fillStyle = open2 ? "rgba(90,110,150,0.7)" : "rgba(230,120,70,"+(0.75+0.25*Math.sin(now/300+g.c)).toFixed(2)+")";
+      ctx.beginPath(); ctx.arc(x,y,4.2,0,7); ctx.fill();
+      text(g.icon, x, y+0.5, open2?"#c0c8e0":"#fff4e0", 6, "center"); }
+    // something waits here (an ability not yet learned)
+    for(const p of A.pickups){ if(!seen[p.c] || S.abilities[p.ab]) continue; const x=px(p.c), y=py(GROUND)-6;
+      text("？", x, y-2+Math.sin(now/250+p.c)*1.2, "#fff2b0", 8, "center"); }
+    // the far end of the journey
+    for(const z of A.ends){ if(!seen[z.c0]) continue; text("★", px(z.c0), py(GROUND)-6, "#ffd77a", 8, "center"); }
+    // Haru
+    if(A===here){ const pxw = G.area.sub ? G.area.back.c*TILE : G.P.x+FORMS[G.P.form].w/2, c=pxw/TILE;
+      const x=px(c), y=G.area.sub ? py(GROUND)-2 : Math.min(o.y+o.h-2, py((G.P.y+FORMS[G.P.form].h)/TILE)-2);
+      const ph=(now%1200)/1200; ctx.strokeStyle="rgba(255,120,90,"+(1-ph).toFixed(2)+")"; ctx.beginPath(); ctx.arc(x,y,2+ph*8,0,7); ctx.stroke();
+      ctx.fillStyle="#ff6a50"; ctx.beginPath(); ctx.arc(x,y,2.4,0,7); ctx.fill(); }
+    ctx.restore();
+  });
+  // legend
+  ctx.fillStyle="rgba(230,120,70,0.9)"; ctx.beginPath(); ctx.arc(18,VH-18,4,0,7); ctx.fill();
+  text("まだ通れない所", 26, VH-18, "#a8b0c8", 7);
+  text("？", 96, VH-18, "#fff2b0", 8, "center"); text("何かある", 104, VH-18, "#a8b0c8", 7);
+  ctx.fillStyle="#f0a040"; ctx.beginPath(); ctx.moveTo(150,VH-22); ctx.lineTo(153,VH-16); ctx.lineTo(147,VH-16); ctx.fill(); text("休み場", 158, VH-18, "#a8b0c8", 7);
+  ctx.fillStyle="#ff6a50"; ctx.beginPath(); ctx.arc(196,VH-18,2.4,0,7); ctx.fill(); text("ハル", 202, VH-18, "#a8b0c8", 7);
+  text("（地図をもう一度押すと閉じる）", VW-14, VH-18, "#6a7490", 7, "right");
+}
+// a gate counts as passed once Haru has what it asks for
+function gateOpen(A,g){
+  const S=G.S, ab={ "匂":"scent","獣":"trail","跳":"leap","吠":"howl","言":"speech","影":"shadow","月":"control","爪":"control" }[g.icon];
+  if(g.icon==="人"||g.icon==="言"){ const d=A.doors.find(d=>d.c===g.c); if(d) return !!S.flags["door:"+d.id] || (g.icon==="言" && S.abilities.speech); }
+  if(g.icon==="爪"){ return !!S.flags["brk:"+A.id+":"+g.c] || Object.keys(S.flags).some(k=>k.startsWith("brk:"+A.id+":")); }
+  return ab ? !!S.abilities[ab] : false;
+}
+function toggleMap(){ if(!G||G.dialog||G.mode!=="play") return; G.mapOpen=!G.mapOpen; G.menuOpen=false; G.mapOpenT=performance.now(); sfx(G.mapOpen ? "ui_open" : "ui_close"); }
 
 /* ---------------- dialog (HTML, pauses the game) ---------------- */
 const dlgEl=document.getElementById("dlg"), dlgText=document.getElementById("dlgText"), dlgChoices=document.getElementById("dlgChoices");
@@ -2212,6 +2327,7 @@ function showEnding(){
 document.getElementById("endBack").addEventListener("click", ()=>{ endEl.classList.remove("show"); backToTitle(); });
 
 /* ---------------- touch controls ---------------- */
+document.addEventListener("selectstart", ev=>{ if(gameShown) ev.preventDefault(); });   // no text selection while playing
 const TBTN = [
   ["left","◀"],["right","▶"],["down","▼"],["jump","跳"],["act","調べる"],["attack","攻撃"],
   ["breath","潜む"],["morph","変身"],["scent","嗅ぐ"],["howl","吠える"] ];
@@ -2222,6 +2338,10 @@ for(const [k,label] of TBTN){
   const on=(e)=>{ e.preventDefault(); if(!G) return; if(G.dialog){ return; } if(!IN[k]) press(k); IN[k]=true; b.classList.add("on"); };
   const off=(e)=>{ e.preventDefault(); IN[k]=false; b.classList.remove("on"); };
   b.addEventListener("pointerdown", on); b.addEventListener("pointerup", off); b.addEventListener("pointercancel", off); b.addEventListener("pointerleave", off);
+  // keep the browser's own long-press behaviour (selection, magnifier, menu) off the button
+  b.addEventListener("touchstart", ev=>{ if(ev.cancelable) ev.preventDefault(); }, {passive:false});
+  b.addEventListener("contextmenu", ev=>ev.preventDefault());
+  b.addEventListener("selectstart", ev=>ev.preventDefault());
 }
 let lastVis="";
 function updateTouchVisibility(){
@@ -2233,6 +2353,9 @@ function updateTouchVisibility(){
     breath: P.form!=="X",
   };
   tbtnEls.attack.textContent = P.form==="W" ? "噛む" : "攻撃";
+  const al = actionLabel();                       // the button says what it will do here
+  if(tbtnEls.act.textContent !== (al||"調べる")) tbtnEls.act.textContent = al||"調べる";
+  tbtnEls.act.classList.toggle("ready", !!al);   // glows when there is something to do
   const key=JSON.stringify(vis);
   if(key===lastVis) return; lastVis=key;
   for(const k in vis) tbtnEls[k].classList.toggle("hidden", !vis[k]);
