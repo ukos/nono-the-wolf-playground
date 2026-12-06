@@ -103,7 +103,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.4.8</div>
+      <div class="ver2">v0.4.9</div>
     </div>
   </div>
   <div id="game">
@@ -239,7 +239,7 @@ bgmBtnEl.addEventListener("click", (e)=>{
   if(bgmOn) resumeRetry();
   bgmBtnEl.textContent = bgmOn ? "♪" : "―";
 });
-const ANIM_META = {"H_idle":{"n":11,"fw":31,"fh":87,"ax":15.3,"ay":86.1,"ref":84,"fps":12,"loop":true},"H_walk":{"n":11,"fw":46,"fh":86,"ax":22.7,"ay":85.8,"ref":84,"fps":12,"loop":true},"H_run":{"n":14,"fw":55,"fh":86,"ax":27.5,"ay":85.2,"ref":84,"fps":12,"loop":true},"H_jump":{"n":11,"fw":51,"fh":88,"ax":24.2,"ay":87.6,"ref":84,"fps":12,"loop":false},"H_hide":{"n":6,"fw":43,"fh":65,"ax":14.5,"ay":64.4,"ref":84,"fps":12,"loop":true},"H_breath":{"n":6,"fw":43,"fh":67,"ax":14.8,"ay":66.5,"ref":84,"fps":12,"loop":true},"W_idle":{"n":9,"fw":91,"fh":85,"ax":42.3,"ay":85.0,"ref":84,"fps":12,"loop":true},"W_walk":{"n":12,"fw":100,"fh":82,"ax":49.9,"ay":81.7,"ref":84,"fps":12,"loop":true},"W_run":{"n":12,"fw":105,"fh":82,"ax":51.5,"ay":81.1,"ref":84,"fps":12,"loop":true},"W_leap":{"n":11,"fw":111,"fh":92,"ax":49.5,"ay":91.8,"ref":84,"fps":12,"loop":false},"W_prone":{"n":6,"fw":104,"fh":47,"ax":52.8,"ay":46.1,"ref":84,"fps":12,"loop":true},"W_crawl":{"n":12,"fw":103,"fh":73,"ax":49.9,"ay":71.6,"ref":84,"fps":12,"loop":true},"W_howl":{"n":12,"fw":101,"fh":80,"ax":49.2,"ay":78.4,"ref":84,"fps":12,"loop":false},"W_bite":{"n":9,"fw":117,"fh":85,"ax":50.2,"ay":84.3,"ref":84,"fps":12,"loop":false},"X_idle":{"n":30,"fw":48,"fh":89,"ax":24.1,"ay":88.1,"ref":84,"fps":10,"loop":true},"X_walk":{"n":15,"fw":58,"fh":88,"ax":26.7,"ay":86.4,"ref":84,"fps":10,"loop":true},"morph_xw":{"n":30,"fw":103,"fh":88,"ax":65.2,"ay":85.2,"ref":84,"fps":10,"loop":false},"morph_wild":{"n":30,"fw":56,"fh":90,"ax":25.3,"ay":87.1,"ref":84,"fps":10,"loop":false},"morph_calm":{"n":30,"fw":54,"fh":89,"ax":22.3,"ay":87.9,"ref":84,"fps":10,"loop":false},"villager_idle":{"n":30,"fw":118,"fh":86,"ax":74.3,"ay":85.2,"ref":84,"fps":10,"loop":true},"hunter_idle":{"n":30,"fw":61,"fh":86,"ax":22.4,"ay":85.4,"ref":84,"fps":10,"loop":true},"dog_idle":{"n":30,"fw":121,"fh":86,"ax":53.4,"ay":85.2,"ref":84,"fps":10,"loop":true},"fort_idle":{"n":30,"fw":74,"fh":86,"ax":36.0,"ay":85.4,"ref":84,"fps":10,"loop":true}};
+const ANIM_META = {"H_idle":{"n":11,"fw":31,"fh":87,"ax":15.3,"ay":86.1,"ref":84,"fps":12,"loop":true},"H_walk":{"n":11,"fw":46,"fh":86,"ax":22.7,"ay":85.8,"ref":84,"fps":12,"loop":true},"H_run":{"n":14,"fw":55,"fh":86,"ax":27.5,"ay":85.2,"ref":84,"fps":12,"loop":true},"H_jump":{"n":11,"fw":51,"fh":88,"ax":24.2,"ay":87.6,"ref":84,"fps":12,"loop":false},"H_hide":{"n":6,"fw":43,"fh":65,"ax":14.5,"ay":64.4,"ref":84,"fps":12,"loop":true},"H_breath":{"n":6,"fw":43,"fh":67,"ax":14.8,"ay":66.5,"ref":84,"fps":12,"loop":true},"W_idle":{"n":9,"fw":91,"fh":85,"ax":42.3,"ay":85.0,"ref":84,"fps":12,"loop":true},"W_walk":{"n":12,"fw":100,"fh":82,"ax":49.9,"ay":81.7,"ref":84,"fps":12,"loop":true},"W_run":{"n":12,"fw":105,"fh":82,"ax":51.5,"ay":81.1,"ref":84,"fps":12,"loop":true},"W_leap":{"n":11,"fw":111,"fh":92,"ax":49.5,"ay":91.8,"ref":84,"fps":12,"loop":false},"W_prone":{"n":6,"fw":104,"fh":47,"ax":52.8,"ay":46.1,"ref":84,"fps":12,"loop":true},"W_crawl":{"n":12,"fw":103,"fh":73,"ax":49.9,"ay":71.6,"ref":84,"fps":12,"loop":true},"W_howl":{"n":12,"fw":101,"fh":80,"ax":49.2,"ay":78.4,"ref":84,"fps":12,"loop":false},"W_bite":{"n":9,"fw":117,"fh":85,"ax":50.2,"ay":84.3,"ref":84,"fps":12,"loop":false},"X_idle":{"n":30,"fw":48,"fh":89,"ax":24.1,"ay":88.1,"ref":84,"fps":10,"loop":true},"X_walk":{"n":15,"fw":58,"fh":88,"ax":26.7,"ay":86.4,"ref":84,"fps":10,"loop":true},"morph_xw":{"n":30,"fw":103,"fh":88,"ax":65.2,"ay":85.2,"ref":84,"fps":10,"loop":false},"morph_xw_calm":{"n":30,"fw":96,"fh":90,"ax":55.3,"ay":87.0,"ref":84,"fps":10,"loop":false},"villager_walk":{"n":13,"fw":65,"fh":88,"ax":26.2,"ay":86.4,"ref":84,"fps":10,"loop":true},"villager_alert":{"n":12,"fw":70,"fh":83,"ax":25.9,"ay":81.6,"ref":84,"fps":10,"loop":false},"villager_run":{"n":5,"fw":102,"fh":83,"ax":50.0,"ay":82.5,"ref":84,"fps":10,"loop":true},"morph_wild":{"n":30,"fw":56,"fh":90,"ax":25.3,"ay":87.1,"ref":84,"fps":10,"loop":false},"morph_calm":{"n":30,"fw":54,"fh":89,"ax":22.3,"ay":87.9,"ref":84,"fps":10,"loop":false},"villager_idle":{"n":30,"fw":118,"fh":86,"ax":74.3,"ay":85.2,"ref":84,"fps":10,"loop":true},"hunter_idle":{"n":30,"fw":61,"fh":86,"ax":22.4,"ay":85.4,"ref":84,"fps":10,"loop":true},"dog_idle":{"n":30,"fw":121,"fh":86,"ax":53.4,"ay":85.2,"ref":84,"fps":10,"loop":true},"fort_idle":{"n":30,"fw":74,"fh":86,"ax":36.0,"ay":85.4,"ref":84,"fps":10,"loop":true}};
 /* ================= THE WOLF — world data =================
    Each area is one horizontal strip ROWS tiles high. The grid is built
    by small helpers so the geometry stays readable and testable.
@@ -539,7 +539,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.4.8";
+const VERSION = "v0.4.9";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
@@ -1532,7 +1532,7 @@ function chrImage(n){
   return CHR_IMG[n].ok ? CHR_IMG[n] : null;
 }
 /* transformation clips are drawn growing/shrinking between the two forms' in-game heights
-   (start/end body heights measured from the strips: morph_xw 83→76 px, morph_wild 83→85, morph_calm 83→75) */
+   (start/end body heights measured from the strips: morph_xw 83→76 px, morph_xw_calm 83→75, morph_wild 83→85, morph_calm 83→75) */
 /* character animations: assets/anim/<name>.png strips (tools/cut_anim.py), all drawn facing right */
 const ANIM_IMG = {};
 function animImage(n){
@@ -1618,7 +1618,13 @@ function drawEnemy(e){
   const x=e.x, y=e.y, f=e.dir;
   const moving = e.state!=="patrol" || (e.pause<=0 && e.x1!==e.x2);
   const eo = { rot: e.state==="down" ? f*1.35 : 0, bob: moving && e.state!=="down" ? Math.abs(Math.sin(G.time*9+e.i))*1.5 : 0 };
-  if(drawAnim(e.type+"_idle", G.time+e.i*0.37, x, y, f, CHR[e.type].h, eo) || drawChr(e.type, x, y, f, eo)){
+  // pick the clip for the state; a type without that clip falls back to its idle loop
+  let an = e.state==="alert" ? "_run" : (e.state==="sus"||e.state==="search") ? "_alert" : (moving && e.state==="patrol") ? "_walk" : "_idle";
+  an = e.type + (typeof ANIM_META!=="undefined" && ANIM_META[e.type+an] ? an : "_idle");
+  if(e.animName!==an){ e.animName=an; e.animT0=G.time; }
+  const live = an!==e.type+"_idle";
+  if(live){ eo.bob=0; }
+  if(drawAnim(an, live ? G.time-e.animT0 : G.time+e.i*0.37, x, y, f, CHR[e.type].h, eo) || drawChr(e.type, x, y, f, eo)){
     drawMark(e, y-CHR[e.type].h);
     return;
   }
@@ -1849,8 +1855,9 @@ function drawPlayer(){
     ctx.globalAlpha = 0.6+0.4*Math.abs(Math.sin(k*Math.PI*3));
     const mf=P.morph.from, mt=P.morph.to, clip = P.morph.wild ? "morph_wild" : "morph_calm", M=typeof ANIM_META!=="undefined" && ANIM_META[clip];
     const hx = (mf==="H"&&mt==="X") ? k : (mf==="X"&&mt==="H") ? 1-k : -1;
-    const wx = (mf==="X"&&mt==="W") ? k : (mf==="W"&&mt==="X") ? 1-k : -1, MW=typeof ANIM_META!=="undefined" && ANIM_META.morph_xw;
-    if(MW && wx>=0){ ctx.globalAlpha=1; const fi=Math.round(wx*(MW.n-1)); drawAnim("morph_xw", 0, x+shake, y, P.facing, 38.5+(22.1-38.5)*fi/(MW.n-1), { frame: fi }); }
+    const wclip = P.morph.wild ? "morph_xw" : "morph_xw_calm", wend = P.morph.wild ? 22.1 : 22.4;
+    const wx = (mf==="X"&&mt==="W") ? k : (mf==="W"&&mt==="X") ? 1-k : -1, MW=typeof ANIM_META!=="undefined" && ANIM_META[wclip];
+    if(MW && wx>=0){ ctx.globalAlpha=1; const fi=Math.round(wx*(MW.n-1)); drawAnim(wclip, 0, x+shake, y, P.facing, 38.5+(wend-38.5)*fi/(MW.n-1), { frame: fi }); }
     else if(!(M && hx>=0 && (ctx.globalAlpha=1, drawAnim(clip, 0, x+shake, y, P.facing, 28.3+((clip==="morph_wild"?37.6:42.6)-28.3)*hx, { frame: Math.round(hx*(M.n-1)) })))){
       const show = k<0.5 ? P.morph.from : P.morph.to;
       drawForm(show, x+shake, y, P, false);
