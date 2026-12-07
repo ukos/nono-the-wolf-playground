@@ -67,10 +67,20 @@
     display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;touch-action:none}
   .tbtn.on{background:rgba(70,90,160,.7)}
   .tbtn.ready{border-color:#ffd77a;box-shadow:0 0 12px rgba(255,210,120,.55);color:#fff3cf}
-  #tb-left{left:14px;bottom:22px} #tb-right{left:92px;bottom:22px} #tb-down{left:53px;bottom:100px}
-  #tb-jump{right:14px;bottom:22px} #tb-act{right:92px;bottom:22px;font-size:12px} #tb-attack{right:170px;bottom:22px}
-  #tb-breath{right:14px;bottom:100px} #tb-morph{right:92px;bottom:100px}
-  #tb-scent{right:14px;bottom:178px} #tb-howl{right:92px;bottom:178px;font-size:12px}
+  /* right hand: round buttons in two rows, filled from the right */
+  #tright{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column-reverse;gap:12px;align-items:flex-end;pointer-events:none}
+  #tright .trow{display:flex;flex-direction:row-reverse;gap:12px}
+  #tright .tbtn{position:relative}
+  #tb-act,#tb-howl,#tb-down{font-size:12px}
+  /* left hand: a stick; only left and right count (up and down are ignored) */
+  #stick{position:absolute;left:calc(18px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;
+    pointer-events:auto;touch-action:none;background:radial-gradient(circle, rgba(16,24,52,.25) 0 55%, rgba(16,24,52,.5) 56% 100%);
+    border:1.5px solid rgba(216,180,90,.7)}
+  #stick .lane{position:absolute;left:18%;right:18%;top:50%;height:2px;margin-top:-1px;background:rgba(216,180,90,.25);border-radius:2px}
+  #stick .arr{position:absolute;top:50%;margin-top:-9px;color:rgba(233,228,212,.55);font-size:14px}
+  #stick .knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
+    background:radial-gradient(circle at 40% 35%, rgba(120,140,200,.9), rgba(40,52,100,.9));border:1.5px solid rgba(240,210,130,.9);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+  #stick.on .knob{border-color:#ffd77a}
   .hidden{display:none !important}
   .topbtn{position:fixed;top:calc(10px + env(safe-area-inset-top));z-index:7;width:76px;padding:9px 0;text-align:center;
     background:rgba(16,24,52,.75);color:var(--ink);border:1px solid var(--gold);border-radius:8px;font-size:13px;cursor:pointer;white-space:nowrap}
@@ -113,7 +123,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.6.2</div>
+      <div class="ver2">v0.6.3</div>
     </div>
   </div>
   <div id="game">
@@ -300,7 +310,7 @@ AREA_DEFS.push(function(){
   A.hides.push({c:38,kind:"bush"},{c:53,kind:"bush"},{c:66,kind:"bush"});
   A.enemies.push({type:"dog", c:52, x1:44, x2:64});
   A.signs.push({ c:34, id:"tut_hide", once:true, text:[
-    "茂みに入れば、姿は見えない（▼ 隠れる）。",
+    "茂みに入れば、姿は見えない（「隠れる」ボタン）。",
     "猟犬は鼻で探す。近くでは息を潜める（潜む を押し続ける）。" ]});
   A.moons.push({ c0:72, c1:80, id:"m_first" });
   A.signs.push({ c:69, id:"moon_warn", once:true, text:[
@@ -329,7 +339,7 @@ AREA_DEFS.push(function(){
   A.enemies.push({type:"hunter", c:66, x1:60, x2:80});
   A.pickups.push({ c:95, ab:"trail", form:"W", name:"古い狐の穴", text:[
     "古い狐の穴。身を低くすれば、どこまでも潜っていけそうだ。",
-    "【獣道】を覚えた（狼の姿で ▼ を押すと低く進む）。" ]});
+    "【獣道】を覚えた（狼の姿で「伏せる」を押したまま進むと低く進む）。" ]});
   fill(A,105,118,4,12,"#"); // low tunnel: only row 13 is open
   A.sprites.push({c:104.5,obj:"cave",h:56});
   A.hides.push({c:128,kind:"bush"},{c:146,kind:"bush"});
@@ -403,7 +413,7 @@ AREA_DEFS.push(function(){
   A.pickups.push({ c:186, ab:"leap", form:"any", name:"鹿の跳んだ跡", text:[
     "川岸の土に、鹿が跳んだ跡が残っている。",
     "踏み切りの深さ、着地の遠さ。体が覚えた。",
-    "【大跳躍】を覚えた（狼の姿のジャンプが高く遠くなる）。" ]});
+    "【大跳躍】を覚えた（狼の姿で「伏せる」を押したまま「跳」で、高く遠く跳ぶ）。" ]});
   return A;
 });
 
@@ -550,7 +560,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.6.2";
+const VERSION = "v0.6.3";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
@@ -1974,83 +1984,107 @@ function hash2(x,y,s){ let h=(x*374761393 + y*668265263 + s*982451653)|0; h=(h^(
 function vnoise(x,y,sc,s){ const fx=x/sc, fy=y/sc, x0=Math.floor(fx), y0=Math.floor(fy), tx=fx-x0, ty=fy-y0, u=tx*tx*(3-2*tx), v=ty*ty*(3-2*ty);
   const a=hash2(x0,y0,s), b=hash2(x0+1,y0,s), c=hash2(x0,y0+1,s), d=hash2(x0+1,y0+1,s); return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v; }
 function groundSolid(g,c,r){ if(r<0) return false; if(r>=ROWS) return true; if(c<0) c=0; if(c>=g[0].length) c=g[0].length-1; const t=g[r][c]; return t==="#"||t==="h"||t==="C"; }
-function buildGround(A, grid){
-  const W=A.w*TILE, H=ROWS*TILE, cv2=document.createElement("canvas"); cv2.width=W; cv2.height=H;
-  const g2=cv2.getContext("2d"), img=g2.createImageData(W,H), D=img.data, look=GROUND_LOOK[A.tone]||GROUND_LOOK.forest, seed=(A.index||0)*7+3;
-  // surface height per pixel column for every solid run whose top is open
-  const topAt = new Array(W);
+// surface heights (world px) for every world-pixel column, cached per grid version
+function groundTops(A, grid){
+  const W=A.w*TILE, seed=(A.index||0)*7+3, tops=new Array(W);
   for(let x=0;x<W;x++){
     const c=Math.floor(x/TILE), fx=x-c*TILE, list=[];
     for(let r=0;r<ROWS;r++){ if(!groundSolid(grid,c,r) || groundSolid(grid,c,r-1)) continue;
-      let y = r*TILE + (vnoise(x,0,9,seed)-0.5)*4 + (vnoise(x,0,3,seed+1)-0.5)*1.5;
-      // one-tile steps to the side become short slopes (the higher side spills down)
+      let y = r*TILE + (vnoise(x,0,9,seed)-0.5)*3.2 + (vnoise(x,0,3,seed+1)-0.5)*1.2;
       for(const dir of [-1,1]){
-        const cn=c+dir, edge = dir<0 ? fx : TILE-1-fx;     // distance to the boundary with that neighbour
-        if(edge>9) continue;
-        if(groundSolid(grid,cn,r-1) && !groundSolid(grid,cn,r-2) && !groundSolid(grid,c,r-1)){   // neighbour one higher: rise toward it
-          const k=(9-edge)/9; y -= k*k*TILE*0.5; }
-        else if(!groundSolid(grid,cn,r) && groundSolid(grid,cn,r+1)){   // neighbour one lower: round the lip
-          const k=(9-edge)/9; y += k*k*TILE*0.5; }
+        const cn=c+dir, edge = dir<0 ? fx : TILE-1-fx; if(edge>9) continue;
+        if(groundSolid(grid,cn,r-1) && !groundSolid(grid,cn,r-2) && !groundSolid(grid,c,r-1)){ const k=(9-edge)/9; y -= k*k*TILE*0.5; }
+        else if(!groundSolid(grid,cn,r) && groundSolid(grid,cn,r+1)){ const k=(9-edge)/9; y += k*k*TILE*0.5; }
       }
       list.push(y);
     }
-    topAt[x]=list;
+    tops[x]=list;
   }
-  for(let y=0;y<H;y++){
-    const r=Math.floor(y/TILE), fy=y-r*TILE;
-    for(let x=0;x<W;x++){
-      const c=Math.floor(x/TILE), fx=x-c*TILE;
+  return tops;
+}
+const GQ = 2;            // the ground is painted at twice the world resolution (one canvas pixel each)
+const GCHUNK = 32;       // tiles per painted piece
+// one stone per cell of a jittered grid; returns [shade, edge] for a point, or null
+function stoneAt(X,Y,seed){
+  const cw=13, ch=9, gx=Math.floor(X/cw), gy=Math.floor(Y/ch);
+  for(let oy=-1;oy<=1;oy++) for(let ox=-1;ox<=1;ox++){
+    const cx=gx+ox, cy=gy+oy; if(hash2(cx,cy,seed)>0.2) continue;
+    const sx=(cx+0.2+hash2(cx,cy,seed+1)*0.6)*cw, sy=(cy+0.2+hash2(cx,cy,seed+2)*0.6)*ch;
+    const big=hash2(cx,cy,seed+6)>0.85, rx=(big?7:2.5)+hash2(cx,cy,seed+3)*(big?7:4), ry=(big?4:1.8)+hash2(cx,cy,seed+4)*(big?4:2.5), dx=(X-sx)/rx, dy=(Y-sy)/ry;
+    const ang=Math.atan2(dy,dx), d=(dx*dx+dy*dy)*(1+0.28*Math.sin(ang*3+hash2(cx,cy,seed+7)*6)+0.12*Math.sin(ang*7));   // lumpy outline
+    if(d<1){ const lit = -dx*0.5 - dy*0.75; return [0.62+lit*0.3+hash2(cx,cy,seed+5)*0.22, d>0.7]; }
+  }
+  return null;
+}
+function buildGroundChunk(A, grid, tops, k){
+  const S=GQ, x0w=k*GCHUNK*TILE, Ww=Math.min(GCHUNK*TILE, A.w*TILE-x0w), W=Ww*S, H=ROWS*TILE*S;
+  const cv2=document.createElement("canvas"); cv2.width=W; cv2.height=H;
+  const g2=cv2.getContext("2d"), img=g2.createImageData(W,H), D=img.data, look=GROUND_LOOK[A.tone]||GROUND_LOOK.forest, seed=(A.index||0)*7+3;
+  for(let Y=0;Y<H;Y++){
+    const yw=Y/S, r=Math.floor(yw/TILE), fy=yw-r*TILE;
+    for(let X=0;X<W;X++){
+      const xw=x0w+X/S, xi=Math.floor(xw), c=Math.floor(xw/TILE), fx=xw-c*TILE, GX=x0w*S+X;   // GX: global painted x
       let solid=groundSolid(grid,c,r), surf=null;
-      // the nearest surface above this pixel in this column
-      for(const sy of topAt[x]) if(sy-TILE*0.6<=y && (surf===null || sy>surf)) surf=sy;
-      if(surf!==null && y<surf) solid=false;
-      if(surf!==null && y>=surf && !solid && y<surf+TILE*0.6) solid=true;    // a slope rising into the cell above
+      for(const sy of tops[xi]) if(sy-TILE*0.6<=yw && (surf===null || sy>surf)) surf=sy;
+      if(surf!==null && yw<surf) solid=false;
+      if(surf!==null && yw>=surf && !solid && yw<surf+TILE*0.6) solid=true;
+      let face=0;   // how near an exposed side this pixel is (for the cliff look)
       if(solid){
-        // ragged faces: open sides and undersides are bitten in a little
-        if(!groundSolid(grid,c-1,r) && fx < vnoise(0,y+c*31,5,seed+2)*4 + vnoise(0,y+c*31,16,seed+17)*5) solid=false;
-        if(!groundSolid(grid,c+1,r) && TILE-1-fx < vnoise(1,y+c*29,5,seed+3)*4 + vnoise(1,y+c*29,16,seed+18)*5) solid=false;
-        if(!groundSolid(grid,c,r+1) && r<ROWS-1 && TILE-1-fy < vnoise(x,1,4,seed+4)*5) solid=false;
+        const bl = vnoise(0,yw+c*31,4,seed+2)*3.5 + vnoise(0,yw+c*31,14,seed+17)*5 + (hash2(c,Y,seed+19)>0.8?1:0);
+        const br = vnoise(1,yw+c*29,4,seed+3)*3.5 + vnoise(1,yw+c*29,14,seed+18)*5 + (hash2(c+7,Y,seed+19)>0.8?1:0);
+        if(!groundSolid(grid,c-1,r)){ if(fx < bl) solid=false; else face=Math.max(face, 1-(fx-bl)/5); }
+        if(!groundSolid(grid,c+1,r)){ if(TILE-fx < br) solid=false; else face=Math.max(face, 1-(TILE-fx-br)/5); }
+        if(!groundSolid(grid,c,r+1) && r<ROWS-1 && TILE-fy < vnoise(xw,1,4,seed+4)*4.5+hash2(Math.floor(xw),r,seed)*1.5) solid=false;
       }
       if(!solid) continue;
-      const depth = surf!==null ? y-surf : 40 + fy;
-      if(grid[r][Math.min(c,grid[0].length-1)]==="C"){   // a climbable rock face: grey stone, cracks, ledges for the claws
-        const n=vnoise(x,y,5,seed+20), crack = Math.abs(vnoise(x*3,y*0.25,6,seed+21)-0.5)<0.035, ledge = (fy%8===0) && hash2(c,y,seed+22)>0.4;
-        let v = 0.75+0.4*n; if(crack) v*=0.45; if(ledge) v*=1.35;
-        const rc = look.fleck.map((q,i)=>(q*0.55+look.deep[i]*0.45)*v);
-        const o=(y*W+x)*4; D[o]=Math.min(255,rc[0]); D[o+1]=Math.min(255,rc[1]); D[o+2]=Math.min(255,rc[2]); D[o+3]=255; continue; }
-      const n1=vnoise(x,y,6,seed+5), n2=vnoise(x,y,2,seed+6), strata=Math.sin((y+vnoise(x,0,24,seed+7)*10)*0.45);
-      let col;
-      if(depth<2.5 && look.grass) col=look.top.map(v=>v*(0.85+0.3*n2));
-      else if(depth<2.5) col=look.top.map(v=>v*(0.8+0.3*n2));
-      else if(depth<7) { const k=(depth-2.5)/4.5; col=look.top.map((v,i)=>v*(1-k)*0.8+look.soil[i]*k); }
-      else { const k=Math.min(1,(depth-7)/40); col=look.soil.map((v,i)=>v*(1-k)+look.deep[i]*k); }
-      let m = 0.78+0.32*n1+0.06*strata;
-      m *= 0.85+0.3*vnoise(x,y,28,seed+15);                                                // broad patches
-      const st=vnoise(x,y*1.6,9,seed+16);                                                    // stones set in the earth
-      if(depth>5 && st>0.82){ const k=Math.min(1,(st-0.82)*9); col=col.map((v,i)=>v*(1-k*0.6)+look.fleck[i]*0.6*k*(0.7+0.3*n2)); if(st<0.85) m*=0.7; }
-      else if(depth>6 && hash2(x>>1,y>>1,seed+8)>0.997) col=look.fleck.map(v=>v*0.8);       // grit
-      if(depth>4 && vnoise(x,y,11,seed+9)>0.78) col=col.map((v,i)=>v*0.7+look.moss[i]*0.3); // moss
-      if(vnoise(x,y,17,seed+10)<0.2) m*=0.82;                                               // grime
-      // shade toward open faces (rim) and with depth
-      const rim = (!groundSolid(grid,c-1,r)&&fx<3)||(!groundSolid(grid,c+1,r)&&fx>TILE-4) ? 0.8 : 1;
-      m *= rim * (1-Math.min(0.35,depth/260));
-      const o=(y*W+x)*4; D[o]=Math.min(255,col[0]*m); D[o+1]=Math.min(255,col[1]*m); D[o+2]=Math.min(255,col[2]*m); D[o+3]=255;
+      const o=(Y*W+X)*4;
+      if(grid[r][Math.min(c,grid[0].length-1)]==="C"){   // climbable rock: stone blocks, cracks, ledges
+        const n=vnoise(xw,yw,5,seed+20), crack=Math.abs(vnoise(xw*3,yw*0.25,6,seed+21)-0.5)<0.03, ledge=(Math.floor(yw)%8===0)&&hash2(c,Math.floor(yw),seed+22)>0.4;
+        let v=0.72+0.4*n+(hash2(GX,Y,seed+23)-0.5)*0.12; if(crack) v*=0.4; if(ledge) v*=1.4;
+        const rc=look.fleck.map((q,i)=>(q*0.55+look.deep[i]*0.45)*v); D[o]=Math.min(255,rc[0]); D[o+1]=Math.min(255,rc[1]); D[o+2]=Math.min(255,rc[2]); D[o+3]=255; continue;
+      }
+      const depth = surf!==null ? yw-surf : 40+fy;
+      const grain=(hash2(GX,Y,seed+6)-0.5);                       // per-pixel grit, so the earth is sharp, not blurred
+      let col, m=1;
+      if(depth<1.2){ col=look.grass ? look.top.map(v=>v*1.05) : look.top; m=0.92+grain*0.3; }
+      else if(depth<2.6){ col=look.grass ? look.top.map((v,i)=>v*0.55+look.soil[i]*0.25) : look.top.map(v=>v*0.75); m=0.9+grain*0.3; }
+      else if(depth<3.4){ col=look.deep; m=0.7; }                  // the dark line under the turf
+      else {
+        const kd=Math.min(1,(depth-3.4)/38);
+        col=look.soil.map((v,i)=>v*(1-kd)+look.deep[i]*kd);
+        // strata: thin wandering layers
+        const strat = Math.sin((yw+vnoise(xw,0,30,seed+7)*9)*0.9);
+        m = 0.86 + 0.18*vnoise(xw,yw,10,seed+5) + grain*0.22 + (strat>0.93?-0.18:strat<-0.97?0.1:0);
+        // clods and stones with light from the upper left
+        const st=stoneAt(xw*S,yw*S,seed+40);
+        if(st && depth>4){ col=look.fleck.map((v,i)=>v*0.5+look.soil[i]*0.5); m=st[1] ? 0.4 : st[0]; }
+        // roots near the surface
+        if(depth<14 && Math.abs(vnoise(xw*0.6,yw*2.2,7,seed+30)-0.5)<0.025) { col=[92,70,48]; m=0.9; }
+        // moss and grime
+        const mv=vnoise(xw,yw,12,seed+9); if(mv>0.72 && hash2(GX,Y,seed+11) < (mv-0.72)*5) col=col.map((v,i)=>v*0.55+look.moss[i]*0.45);   // moss, speckled
+        if(vnoise(xw,yw,19,seed+10)<0.22) m*=0.8;
+        m *= 1-Math.min(0.4,depth/220);
+      }
+      if(face>0){ m *= 1-face*0.35; if(Math.abs(vnoise(xw*0.4,yw*2,4,seed+31)-0.5)<0.05) m*=0.6; }   // shaded, fractured cliff face
+      D[o]=Math.min(255,col[0]*m); D[o+1]=Math.min(255,col[1]*m); D[o+2]=Math.min(255,col[2]*m); D[o+3]=255;
     }
   }
   g2.putImageData(img,0,0);
-  // grass tufts and roots
+  // grass: many fine blades of mixed height and shade, leaning a little
   if(look.grass){
-    for(let x=0;x<W;x+=1){ for(const sy of topAt[x]){ if(hash2(x,7,seed)>0.55) continue;
-      const h=1+Math.floor(hash2(x,9,seed)*4), shade=0.7+0.5*hash2(x,11,seed);
-      g2.fillStyle="rgb("+look.top.map(v=>Math.min(255,v*shade*1.1)|0).join(",")+")"; g2.fillRect(x, Math.round(sy)-h, 1, h); } }
+    for(let X=0;X<W;X++){ const xw=x0w+X/S; for(const sy of tops[Math.floor(xw)]){ if(hash2(x0w*S+X,3,seed)>0.62) continue;
+      const h=2+Math.floor(hash2(x0w*S+X,9,seed)*7), lean=hash2(x0w*S+X,5,seed)>0.5?1:-1, sh=0.65+0.6*hash2(x0w*S+X,11,seed), y0=Math.round(sy*S)+1;
+      for(let t=0;t<h;t++){ const k=t/h; g2.fillStyle="rgb("+look.top.map(v=>Math.min(255,v*sh*(0.8+0.5*k))|0).join(",")+")";
+        g2.fillRect(X+(t>h*0.6?lean:0), y0-t, 1, 1); } } }
   } else {
-    for(let x=0;x<W;x+=1){ for(const sy of topAt[x]){ if(hash2(x,13,seed)>0.06) continue;
-      g2.fillStyle="rgba(150,130,100,0.6)"; g2.fillRect(x, Math.round(sy)-1, 2, 1); } }   // gravel on beaten earth
+    for(let X=0;X<W;X++){ const xw=x0w+X/S; for(const sy of tops[Math.floor(xw)]){ const h=hash2(x0w*S+X,13,seed); if(h>0.08) continue;
+      g2.fillStyle= h<0.03 ? "rgba(170,150,120,0.8)" : "rgba(40,32,24,0.7)"; g2.fillRect(X, Math.round(sy*S)-1, 2, 2); } }
   }
-  for(let c=0;c<A.w;c++) for(let r=1;r<ROWS-1;r++){            // roots hanging from undersides
-    if(!(groundSolid(grid,c,r) && !groundSolid(grid,c,r+1)) || hash2(c,r,seed+12)>0.45) continue;
-    const x=c*TILE+4+Math.floor(hash2(c,r,seed+13)*8), len=3+Math.floor(hash2(c,r,seed+14)*7);
-    g2.fillStyle="rgba(70,52,36,0.85)"; for(let k=0;k<len;k++) g2.fillRect(x+Math.round(Math.sin(k*0.9)*0.8), (r+1)*TILE-2+k, 1, 1);
+  // roots hanging from undersides
+  for(let c=k*GCHUNK;c<Math.min(A.w,(k+1)*GCHUNK);c++) for(let r=1;r<ROWS-1;r++){
+    if(!(groundSolid(grid,c,r) && !groundSolid(grid,c,r+1)) || hash2(c,r,seed+12)>0.5) continue;
+    const x=(c*TILE-x0w+3+Math.floor(hash2(c,r,seed+13)*10))*S, len=(4+Math.floor(hash2(c,r,seed+14)*8))*S;
+    g2.fillStyle="rgba(78,58,40,0.9)"; for(let t=0;t<len;t++) g2.fillRect(x+Math.round(Math.sin(t*0.35)*1.5), ((r+1)*TILE-2)*S+t, 1, 1);
   }
   return cv2;
 }
@@ -2058,8 +2092,13 @@ function drawTiles(){
   if(G.area.noTiles) return;
   const A=G.area, c0=Math.max(0,Math.floor(G.cam.x/TILE)), c1=Math.min(A.w-1,c0+Math.ceil(VW/TILE)+1);
   const ox=-G.cam.x, oy=-G.cam.y;
-  if(!G.groundImg || G.groundFor!==A.id+":"+(G.gridVer||0)){ G.groundImg=buildGround(A, G.grid); G.groundFor=A.id+":"+(G.gridVer||0); }
-  ctx.drawImage(G.groundImg, Math.floor(G.cam.x), Math.floor(G.cam.y), VW+1, VH+1, ox+Math.floor(G.cam.x), oy+Math.floor(G.cam.y), VW+1, VH+1);
+  const key=A.id+":"+(G.gridVer||0);
+  if(G.groundFor!==key){ G.groundFor=key; G.groundTops=groundTops(A, G.grid); G.groundChunks={}; }
+  for(let k=Math.floor(G.cam.x/(GCHUNK*TILE)); k<=Math.floor((G.cam.x+VW)/(GCHUNK*TILE)) && k*GCHUNK<A.w; k++){
+    if(k<0) continue;
+    const ch = G.groundChunks[k] || (G.groundChunks[k]=buildGroundChunk(A, G.grid, G.groundTops, k));
+    ctx.drawImage(ch, k*GCHUNK*TILE+ox, oy, ch.width/GQ, ch.height/GQ);
+  }
   for(let r=0;r<ROWS;r++) for(let c=c0;c<=c1;c++){
     const t=G.grid[r][c]; if(t===".") continue;
     const x=c*TILE+ox, y=r*TILE+oy;
@@ -2498,21 +2537,50 @@ document.getElementById("endBack").addEventListener("click", ()=>{ endEl.classLi
 
 /* ---------------- touch controls ---------------- */
 document.addEventListener("selectstart", ev=>{ if(gameShown) ev.preventDefault(); });   // no text selection while playing
-const TBTN = [
-  ["left","◀"],["right","▶"],["down","▼"],["jump","跳"],["act","調べる"],["attack","攻撃"],
-  ["breath","潜む"],["morph","変身"],["scent","嗅ぐ"],["howl","吠える"] ];
+// right hand buttons: [key, label]; two rows, the bottom row is the one used most
+const TBTN_ROWS = [ [["jump","跳"],["act","調べる"],["down","隠れる"],["attack","攻撃"]],
+                    [["breath","潜む"],["morph","変身"],["scent","嗅ぐ"],["howl","吠える"]] ];
 const touchEl=document.getElementById("touch");
 const tbtnEls={};
-for(const [k,label] of TBTN){
-  const b=document.createElement("div"); b.className="tbtn"; b.id="tb-"+k; b.textContent=label; touchEl.appendChild(b); tbtnEls[k]=b;
-  const on=(e)=>{ e.preventDefault(); if(!G) return; if(G.dialog){ return; } if(!IN[k]) press(k); IN[k]=true; b.classList.add("on"); };
-  const off=(e)=>{ e.preventDefault(); IN[k]=false; b.classList.remove("on"); };
-  b.addEventListener("pointerdown", on); b.addEventListener("pointerup", off); b.addEventListener("pointercancel", off); b.addEventListener("pointerleave", off);
-  // keep the browser's own long-press behaviour (selection, magnifier, menu) off the button
-  b.addEventListener("touchstart", ev=>{ if(ev.cancelable) ev.preventDefault(); }, {passive:false});
-  b.addEventListener("contextmenu", ev=>ev.preventDefault());
-  b.addEventListener("selectstart", ev=>ev.preventDefault());
+const tright=document.createElement("div"); tright.id="tright"; touchEl.appendChild(tright);
+function holdable(el, on, off){
+  el.addEventListener("pointerdown", e=>{ e.preventDefault(); try{ el.setPointerCapture(e.pointerId); }catch(_){} on(e); });
+  el.addEventListener("pointerup", off); el.addEventListener("pointercancel", off);
+  // keep the browser's own long-press behaviour (selection, magnifier, menu) off the control
+  el.addEventListener("touchstart", ev=>{ if(ev.cancelable) ev.preventDefault(); }, {passive:false});
+  el.addEventListener("contextmenu", ev=>ev.preventDefault());
+  el.addEventListener("selectstart", ev=>ev.preventDefault());
 }
+for(const row of TBTN_ROWS){
+  const r=document.createElement("div"); r.className="trow"; tright.appendChild(r);
+  for(const [k,label] of row){
+    const b=document.createElement("div"); b.className="tbtn"; b.id="tb-"+k; b.textContent=label; r.appendChild(b); tbtnEls[k]=b;
+    holdable(b, ()=>{ if(!G || G.dialog) return; if(!IN[k]) press(k); IN[k]=true; b.classList.add("on"); },
+                (e)=>{ e.preventDefault(); IN[k]=false; b.classList.remove("on"); });
+  }
+}
+// the stick: the knob follows the thumb; left or right past a third of the way moves Haru.
+// Up and down are ignored, so up-left still walks left and up-right still walks right.
+const stick=document.createElement("div"); stick.id="stick";
+stick.innerHTML='<div class="lane"></div><div class="arr" style="left:10px">◀</div><div class="arr" style="right:10px">▶</div><div class="knob"></div>';
+touchEl.appendChild(stick);
+const knob=stick.querySelector(".knob");
+let stickId=null;
+function stickMove(e){
+  const R=stick.getBoundingClientRect(), cx=R.left+R.width/2, cy=R.top+R.height/2, max=R.width*0.36;
+  let dx=e.clientX-cx, dy=e.clientY-cy; const d=Math.hypot(dx,dy); if(d>max){ dx*=max/d; dy*=max/d; }
+  knob.style.transform="translate("+dx.toFixed(1)+"px,"+(dy*0.35).toFixed(1)+"px)";
+  const L = dx < -max*0.33, Rt = dx > max*0.33;
+  if(L && !IN.left) press("left"); if(Rt && !IN.right) press("right");
+  IN.left=L; IN.right=Rt;
+}
+function stickEnd(){ stickId=null; IN.left=false; IN.right=false; knob.style.transform=""; stick.classList.remove("on"); }
+stick.addEventListener("pointerdown", e=>{ e.preventDefault(); if(!G || G.dialog) return; stickId=e.pointerId; try{ stick.setPointerCapture(e.pointerId); }catch(_){} stick.classList.add("on"); stickMove(e); });
+stick.addEventListener("pointermove", e=>{ if(e.pointerId===stickId) stickMove(e); });
+stick.addEventListener("pointerup", e=>{ if(e.pointerId===stickId) stickEnd(); });
+stick.addEventListener("pointercancel", e=>{ if(e.pointerId===stickId) stickEnd(); });
+stick.addEventListener("touchstart", ev=>{ if(ev.cancelable) ev.preventDefault(); }, {passive:false});
+stick.addEventListener("contextmenu", ev=>ev.preventDefault());
 let lastVis="";
 function updateTouchVisibility(){
   if(!G) return;
@@ -2523,6 +2591,11 @@ function updateTouchVisibility(){
     breath: P.form!=="X",
   };
   tbtnEls.attack.textContent = P.form==="W" ? "噛む" : "攻撃";
+  // the old ▼: hide in a hiding place, come out of it, or (as a wolf on the beast trail) crouch low
+  const nearHide = !!hideAt(P);
+  const dl = P.hidden ? "出る" : nearHide && (P.form==="H"||P.form==="W") ? "隠れる" : (P.form==="W" && S.abilities.trail) ? "伏せる" : "隠れる";
+  if(tbtnEls.down.textContent!==dl) tbtnEls.down.textContent=dl;
+  tbtnEls.down.classList.toggle("ready", !P.hidden && nearHide && (P.form==="H"||P.form==="W"));
   const al = actionLabel();                       // the button says what it will do here
   if(tbtnEls.act.textContent !== (al||"調べる")) tbtnEls.act.textContent = al||"調べる";
   tbtnEls.act.classList.toggle("ready", !!al);   // glows when there is something to do
