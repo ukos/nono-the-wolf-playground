@@ -31,17 +31,18 @@
     #rotate{display:flex}
     .wrap{visibility:hidden}
   }
-  #title{position:fixed;inset:0;background:#000;display:flex;flex-direction:row;align-items:stretch;z-index:5;
-    padding:calc(8px + env(safe-area-inset-top)) 0 calc(8px + env(safe-area-inset-bottom))}
-  /* the logo sits in the middle of the screen's left half (measured from the screen edge, not the padding) */
-  .col-logo{flex:0 0 50vw;width:50vw;display:flex;align-items:center;justify-content:center}
-  .logo{display:block;height:min(90dvh,44vw);width:auto;max-width:88%;border-radius:18px;
+  /* the logo and the buttons stand together in the middle of the screen, a fixed gap apart */
+  #title{position:fixed;inset:0;background:#000;display:flex;flex-direction:row;align-items:center;justify-content:center;z-index:5;
+    gap:clamp(24px,5vw,64px);
+    padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+  .col-logo{flex:none;display:flex;align-items:center;justify-content:center}
+  .logo{display:block;height:min(86dvh,44vw);width:auto;border-radius:18px;
     border:1px solid #fff}
-  .col-ui{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:10px;min-width:0}
-  .startbtn{flex:none;width:min(80%,320px);padding:14px 0;font-size:19px;font-weight:700;
+  .col-ui{flex:none;width:min(36vw,340px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-width:0}
+  .startbtn{flex:none;width:100%;padding:14px 0;font-size:19px;font-weight:700;
     letter-spacing:.14em;color:#0a0f1e;background:var(--gold);border:0;border-radius:12px;cursor:pointer}
   .startbtn:active{filter:brightness(1.1)}
-  .contbtn{flex:none;width:min(80%,320px);padding:14px 0;font-size:19px;font-weight:700;
+  .contbtn{flex:none;width:100%;padding:14px 0;font-size:19px;font-weight:700;
     letter-spacing:.14em;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer}
   .contbtn:disabled{opacity:.38;cursor:default}
   .hint{margin:2px 0 0;font-size:12px;color:var(--sub);text-align:center;line-height:1.8}
@@ -112,7 +113,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.6.1</div>
+      <div class="ver2">v0.6.2</div>
     </div>
   </div>
   <div id="game">
@@ -549,7 +550,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.6.1";
+const VERSION = "v0.6.2";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
