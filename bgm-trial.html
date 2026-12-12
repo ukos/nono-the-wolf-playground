@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>THE WOLF — 死の舞踏 BGM試聴（編曲テンプレート適用）</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b0e1a;color:#e8e4d8;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
+    min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:28px 18px 40px}
+  h1{font-size:19px;letter-spacing:.12em;margin:6px 0 2px;color:#d8b25c;text-align:center}
+  .sub{font-size:12.5px;color:#8b96b5;margin:0 0 22px;text-align:center;line-height:1.7}
+  .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;width:100%;max-width:560px}
+  button{flex:1 1 240px;padding:18px 10px;font-size:17px;font-family:inherit;letter-spacing:.06em;
+    background:#161b30;color:#e8e4d8;border:1px solid #3a4266;border-radius:12px;cursor:pointer}
+  button small{display:block;font-size:11.5px;color:#8b96b5;margin-top:6px;letter-spacing:0}
+  button.playing{background:#2a2140;border-color:#d8b25c;color:#d8b25c}
+  .stop{margin-top:14px;flex:0 1 200px;padding:12px;font-size:14px}
+  .note{max-width:560px;margin-top:26px;font-size:13px;line-height:1.9;color:#b9c0d4;
+    background:#11152a;border:1px solid #262c49;border-radius:12px;padding:16px 18px}
+  .note b{color:#d8b25c;font-weight:600}
+  .note ul{margin:6px 0 0;padding-left:18px}
+</style>
+</head>
+<body>
+<h1>死の舞踏 — BGM試聴</h1>
+<p class="sub">THE WOLF タイトル曲（サン＝サーンス「死の舞踏」）<br>編曲テンプレート適用の聴き比べです。音符データは両方とも同じです。</p>
+
+<div class="row">
+  <button id="btnA">A：従来<Small>いま公開中の編曲・残響なし</Small></button>
+  <button id="btnB">B：厚み<Small>テンプレート適用（残響・アルペジオ・低音パルス）</Small></button>
+</div>
+<div class="row"><button class="stop" id="btnStop">停止</button></div>
+
+<div class="note">
+  <b>B（厚み）の変更点</b>
+  <ul>
+    <li>旋律にオクターブ上のシャドウ声部を重ねました（導入の4小節は薄く、5小節目から厚くなります）</li>
+    <li>内声のパッドを持続音から8分音符のアルペジオに変えました</li>
+    <li>低音をピチカート（短く切る奏法）にして拍を刻み、フレーズの山へ向かう小節に駆け上がりを入れました</li>
+    <li>フレーズ全体に膨らんで引く強弱（0.82→1.15→0.90）と、属和音での緊張（内声×1.22）・解決での引き（×0.85）を付けました</li>
+    <li>残響（2.4秒）と旋律への遅延（0.75拍）を再生側で足しました。全体の音量ピークはAと同水準に揃えてあります</li>
+  </ul>
+</div>
+
+<script id="engine">
+"use strict";
+/* Note data: identical to the production build (Danse Macabre main theme,
+   G minor, 3/4, 16 bars). Arrangement differs per mode. */
+const BARS = [
+  { mel:[[67,2],[67,1]],            chord:[43,55,58,62] },
+  { mel:[[65,2],[65,1]],            chord:[41,53,57,60] },
+  { mel:[[64,2],[64,1]],            chord:[48,52,55,60], sh:-4 },
+  { mel:[[63,2],[63,1]],            chord:[39,51,55,58] },
+  { mel:[[62,1],[64,1],[67,1]],     chord:[43,55,58,62] },
+  { mel:[[66,1],[64,1],[62,1]],     chord:[38,54,57,60] },
+  { mel:[[66,3]],                   chord:[38,54,57,60], sh:-4 },
+  { mel:[[67,3]],                   chord:[43,55,58,62] },
+  { mel:[[67,2],[67,1]],            chord:[43,55,58,62] },
+  { mel:[[65,2],[65,1]],            chord:[41,53,57,60] },
+  { mel:[[64,2],[64,1]],            chord:[48,52,55,60], sh:-4 },
+  { mel:[[63,2],[63,1]],            chord:[39,51,55,58] },
+  { mel:[[62,1],[64,1],[67,1]],     chord:[43,55,58,62] },
+  { mel:[[66,1],[64,1],[62,1]],     chord:[38,54,57,60] },
+  { mel:[[66,3]],                   chord:[38,54,57,60], sh:-4 },
+  { mel:[[67,3]],                   chord:[43,55,58,62] }
+];
+const BEAT = 60/140;
+const DOM = {5:1,6:1,13:1,14:1};   // dominant (D7) bars: inner voices forward x1.22
+const RES = {7:1,15:1};            // resolution (Gm after D7): inner voices back x0.85
+function phraseCurve(pos){ // pos 0..1 across the 16-bar phrase: 0.82 -> 1.15 @72% -> 0.90
+  if(pos<0.72) return 0.82 + (1.15-0.82)*(pos/0.72);
+  return 1.15 + (0.90-1.15)*((pos-0.72)/0.28);
+}
+function buildEvents(mode){
+  const ev=[]; // {beat, midi, dur(beats), vol, kind}
+  const push=(beat,midi,dur,vol,kind)=>ev.push({beat,midi,dur,vol,kind});
+  BARS.forEach((bar,idx)=>{
+    const t0=idx*3, ch=bar.chord;
+    const dyn=phraseCurve(idx/16);
+    const tension = DOM[idx]?1.22 : (RES[idx]?0.85 : 1.0);
+    if(mode==="A"){
+      push(t0, ch[0], 2.7, 0.20, "bass");
+      push(t0, ch[1]+12, 3, 0.045, "pad");
+      push(t0, ch[2]+12, 3, 0.04, "pad");
+      for(const off of [1,2]){
+        push(t0+off, ch[2], 0.5, 0.07, "stab");
+        push(t0+off, ch[3], 0.5, 0.06, "stab");
+      }
+      let ct=t0;
+      for(const [midi,beats] of bar.mel){
+        push(ct, midi, beats*0.95, 0.16, "mel");
+        if(beats>=2) push(ct, midi+(bar.sh||-3), beats*0.95, 0.06, "shadow3");
+        ct+=beats;
+      }
+    } else { // mode B: template applied
+      const thin = idx<4; // intro bars stay thin (contrast design)
+      // bass
+      if(thin){
+        push(t0, ch[0], 2.7, 0.14*dyn, "bass");
+      } else {
+        push(t0, ch[0], 0.79, 0.22*dyn, "bassP"); // pizzicato pulse, <=0.34s
+        const runup = (idx===7||idx===15);
+        if(runup){
+          push(t0+1, ch[0]+7, 0.79, 0.12*dyn, "bassP");
+          [62,64,65].forEach((m,i)=>push(t0+1.5+i*0.5, m-12, 0.4, 0.12*dyn, "runup"));
+        } else {
+          push(t0+1, ch[0]+7, 0.79, 0.12*dyn, "bassP");
+          push(t0+2, ch[0]+7, 0.79, 0.12*dyn, "bassP");
+          if(idx>=12) push(t0+2.5, ch[0], 0.4, 0.09*dyn, "bassP");
+        }
+      }
+      // inner voices
+      if(thin){
+        push(t0, ch[1]+12, 3, 0.045*dyn, "pad");
+        push(t0, ch[2]+12, 3, 0.04*dyn, "pad");
+      } else {
+        const pat=[0,2,1,2,0,2]; // root, fifth, third, fifth... in 8ths
+        for(let i=0;i<6;i++){
+          push(t0+i*0.5, ch[1+pat[i]]+12, 0.45, 0.05*dyn*tension, "arp");
+        }
+        push(t0, ch[2]+12, 3, 0.03*dyn*tension, "pad"); // sustained third: guarantees third-harmony against the melody in every slice
+      }
+      // melody + shadows
+      let ct=t0;
+      for(const [midi,beats] of bar.mel){
+        push(ct, midi, beats*0.95, 0.16*dyn, "mel");
+        if(!thin) push(ct, midi+12, beats*0.95, 0.085*dyn, "shadow8");
+        push(ct, midi+(bar.sh||-3), beats*0.95, 0.06*dyn, "shadow3"); // B: third shadow on every melody note (passing tones included)
+        ct+=beats;
+      }
+    }
+  });
+  return ev;
+}
+</script>
+
+<script>
+"use strict";
+let AC=null, master=null, curMode=null, timer=null, evList=[], startAt=0, evIdx=0;
+const LOOP_BEATS=48;
+function mf(m){ return 440*Math.pow(2,(m-69)/12); }
+function ensureCtx(){
+  if(AC) return;
+  const Ctx=window.AudioContext||window.webkitAudioContext;
+  AC=new Ctx();
+  master=AC.createGain(); master.gain.value=0.9; master.connect(AC.destination);
+}
+let bBus=null, melBus=null;
+function buildBChain(){
+  // B-mode playback chain: voices -> bBus(0.85) -> dry master + reverb;
+  // melody bus -> feedback delay -> bBus. SFX path is not part of this trial.
+  bBus=AC.createGain(); bBus.gain.value=0.85;
+  bBus.connect(master);
+  const conv=AC.createConvolver(); conv.buffer=makeIR(2.4);
+  const wet=AC.createGain(); wet.gain.value=0.34;
+  bBus.connect(conv); conv.connect(wet); wet.connect(master);
+  melBus=AC.createGain(); melBus.connect(bBus);
+  const dly=AC.createDelay(2); dly.delayTime.value=BEAT*0.75;
+  const fb=AC.createGain(); fb.gain.value=0.28;
+  const dwet=AC.createGain(); dwet.gain.value=0.13;
+  melBus.connect(dly); dly.connect(fb); fb.connect(dly); dly.connect(dwet); dwet.connect(bBus);
+}
+function makeIR(sec){
+  const rate=AC.sampleRate, len=Math.floor(rate*sec);
+  const buf=AC.createBuffer(2,len,rate);
+  for(let c=0;c<2;c++){
+    const d=buf.getChannelData(c);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);
+  }
+  return buf;
+}
+function fmNote(t, midi, dur, vol, modRatio, modIndex, type, dest, pizz){
+  const car=AC.createOscillator(), mod=AC.createOscillator(), mg=AC.createGain(), g=AC.createGain();
+  car.type=type||"sine"; car.frequency.value=mf(midi);
+  mod.frequency.value=mf(midi)*modRatio;
+  mg.gain.setValueAtTime(mf(midi)*modIndex, t);
+  mg.gain.exponentialRampToValueAtTime(Math.max(1,mf(midi)*0.2), t+dur);
+  g.gain.setValueAtTime(0.0001, t);
+  if(pizz){ // pizzicato: fast attack, short decay, no sustain plateau
+    g.gain.exponentialRampToValueAtTime(vol, t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  } else {
+    g.gain.exponentialRampToValueAtTime(vol, t+0.03);
+    g.gain.exponentialRampToValueAtTime(vol*0.6, t+dur*0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  }
+  mod.connect(mg); mg.connect(car.frequency); car.connect(g); g.connect(dest);
+  mod.start(t); car.start(t); mod.stop(t+dur+0.05); car.stop(t+dur+0.05);
+}
+function voiceParams(kind){
+  switch(kind){
+    case "mel": return [3.0,0.9,"triangle"];
+    case "shadow8": return [3.0,0.7,"triangle"];
+    case "shadow3": return [3.0,0.7,"triangle"];
+    case "arp": return [2.0,0.8,"sine"];
+    case "pad": return [2.0,0.8,"sine"];
+    case "stab": return [2.0,1.2,"sine"];
+    case "bass": return [1.0,0.6,"sine"];
+    case "bassP": return [1.0,0.9,"sine"];
+    case "runup": return [1.0,0.9,"sine"];
+  }
+  return [1.0,0.8,"sine"];
+}
+function scheduler(){
+  if(!AC||!curMode) return;
+  const ahead=AC.currentTime+0.35;
+  while(true){
+    const ev=evList[evIdx%evList.length];
+    const loopN=Math.floor(evIdx/evList.length);
+    const t=startAt+(loopN*LOOP_BEATS+ev.beat)*BEAT;
+    if(t>ahead) break;
+    if(t>=AC.currentTime-0.05){
+      const [mr,mi,ty]=voiceParams(ev.kind);
+      let dest=master;
+      if(curMode==="B"){
+        dest = (ev.kind==="mel"||ev.kind==="shadow8") ? melBus : bBus;
+      }
+      fmNote(t, ev.midi, ev.dur*BEAT, ev.vol, mr, mi, ty, dest, ev.kind==="bassP"||ev.kind==="runup");
+    }
+    evIdx++;
+  }
+}
+function play(mode){
+  ensureCtx();
+  if(AC.state!=="running") AC.resume();
+  stop(false);
+  if(mode==="B"&&!bBus) buildBChain();
+  curMode=mode;
+  evList=buildEvents(mode);
+  evIdx=0; startAt=AC.currentTime+0.06;
+  timer=setInterval(scheduler,80);
+  document.getElementById("btnA").classList.toggle("playing",mode==="A");
+  document.getElementById("btnB").classList.toggle("playing",mode==="B");
+}
+function stop(clearCtx=true){
+  if(timer){ clearInterval(timer); timer=null; }
+  curMode=null;
+  if(AC&&clearCtx){ AC.close(); AC=null; bBus=null; melBus=null; }
+  document.getElementById("btnA").classList.remove("playing");
+  document.getElementById("btnB").classList.remove("playing");
+}
+document.getElementById("btnA").addEventListener("click",()=>play("A"));
+document.getElementById("btnB").addEventListener("click",()=>play("B"));
+document.getElementById("btnStop").addEventListener("click",()=>stop(true));
+</script>
+</body>
+</html>
