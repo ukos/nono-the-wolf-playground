@@ -660,7 +660,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.6.3";
+const VERSION = "v0.6.4";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
@@ -912,6 +912,7 @@ function updatePlayer(dt){
   } else if(PRESS.down && (P.form==="H"||P.form==="W") && P.onGround && !P.rage){
     const h = hideAt(P);
     if(h){ P.hidden=h; P.x = h.x - F.w/2; P.vx=0; toast("隠れた"); sfx("hide"); }
+    else if(!(P.form==="W" && S.abilities.trail)) toast("隠れる場所がない");   // feedback: the press registered, there is just no cover here
   }
   // ---- crawl (wolf with 獣道) ----
   const wantCrawl = P.form==="W" && S.abilities.trail && IN.down && !P.hidden && P.onGround;
@@ -920,6 +921,10 @@ function updatePlayer(dt){
   // ---- breath ----
   P.breathCD = Math.max(0,P.breathCD-dt);
   const still = Math.abs(P.vx)<8 && ix===0 && P.onGround;
+  if(PRESS.breath && !P.breathing){   // feedback when holding breath cannot start
+    if(P.form==="X") toast("人狼の姿では息を潜められない");
+    else if(!still && !P.hidden) toast("止まってから息を潜める");
+  }
   if(IN.breath && P.breathCD<=0 && P.breath>0 && (still || P.hidden) && P.form!=="X"){
     if(!P.breathing) sfx("breath");
     P.breathing = true; P.breath -= dt;
@@ -1056,7 +1061,7 @@ function washBack(){
 }
 function hideAt(P){
   const cx=P.x+FORMS[P.form].w/2;
-  for(const h of G.area.hides){ const hx=h.c*TILE+8; if(Math.abs(hx-cx)<14 && Math.abs(groundY(h.c) - (P.y+FORMS[P.form].h))<6) return { x:hx, def:h }; }
+  for(const h of G.area.hides){ const hx=h.c*TILE+8; if(Math.abs(hx-cx)<22 && Math.abs(groundY(h.c) - (P.y+FORMS[P.form].h))<6) return { x:hx, def:h }; }
   return null;
 }
 function nearestEnemy(range){
@@ -2285,7 +2290,7 @@ function drawDoorsClosed(){ // closed doors drawn as the generated gate pictures
 function drawHidesFront(){
   const A=G.area, ox=-G.cam.x, oy=-G.cam.y;
   for(const h of A.hides){ const x=h.c*TILE+8+ox, y=groundY(h.c)+oy; if(!drawObj(h.kind, x, y+1, HIDE_H[h.kind]||28)) (HIDE_DRAW[h.kind]||HIDE_DRAW.bush)(x,y);
-    if(!G.P.hidden && Math.abs(h.c*TILE+8-(G.P.x+FORMS[G.P.form].w/2))<14 && G.P.form!=="X") text("▼ 隠れる", x, y-34, "#e8e0c0", 8, "center"); }
+    if(!G.P.hidden && Math.abs(h.c*TILE+8-(G.P.x+FORMS[G.P.form].w/2))<22 && G.P.form!=="X") text("▼ 隠れる", x, y-34, "#e8e0c0", 8, "center"); }
 }
 function drawPlayer(){
   const P=G.P, F=FORMS[P.form], ox=-G.cam.x, oy=-G.cam.y;
@@ -2353,7 +2358,8 @@ function drawFx(){
 }
 function drawHUD(){
   const P=G.P, S=G.S;
-  ctx.fillStyle="rgba(5,8,20,0.45)"; ctx.fillRect(3,3,158,56);   // keeps the HUD readable on bright day skies
+  ctx.fillStyle="rgba(5,8,20,0.30)";   // HUD backing: translucent by design (softened + rounded 2026-12-13 so it does not read as a leftover block)
+  if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(3,3,158,56,6); ctx.fill(); } else ctx.fillRect(3,3,158,56);
   for(let i=0;i<P.maxHp;i++){ const x=8+i*11, y=8;
     ctx.fillStyle = i<P.hp ? "#d84a40" : "#3a2a30";
     ctx.beginPath(); ctx.moveTo(x+4,y+8); ctx.lineTo(x,y+3); ctx.arc(x+2,y+2,2,Math.PI,0); ctx.arc(x+6,y+2,2,Math.PI,0); ctx.lineTo(x+4,y+8); ctx.fill(); }
