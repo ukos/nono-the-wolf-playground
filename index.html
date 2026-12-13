@@ -140,8 +140,16 @@
 /* ============ BGM: Saint-Saens "Danse Macabre" (public domain) ============
    Score transcribed to note data; FM multi-layer synthesis.
    Arrangement rule: no monophony - melody always carries harmony
-   (at least a third), basically 4-5 voices:
-   melody + harmony/pad + bass + waltz rhythm stabs. */
+   (at least a third), basically 4-5 voices.
+   Arrangement template applied 2026-12-13 (user-approved after the A/B
+   listening trial; per-mode classes: title/night = solemn, chase = lively,
+   rest = calm): octave shadow on the melody, 8th-note arpeggio inner
+   voices over a sustained third (rest keeps sustained pads), pizzicato
+   bass pulses + run-ups into the phrase peaks, phrase dynamics
+   0.82->1.15->0.90, inner voices x1.22 on dominant bars / x0.85 at
+   resolutions, thin intro (4 bars, title/night), generated-impulse
+   reverb + melody feedback delay on the playback side; BGM bus 0.85.
+   SFX stays dry on master (template rule). */
 // Main theme (solo violin waltz), G minor, 3/4. MIDI note numbers.
 // Each bar: [ [midi, beats], ... ] (3 beats per bar)
 const BARS = [
@@ -167,42 +175,132 @@ const BEAT = 60/140; // quarter = 140 (Mouvt modere de valse)
 const MODE_TEMPO = { title:140, night:140, chase:172, rest:100 };
 let bgmMode = "title", barMode = "title";
 let AC=null, master=null, bgmOn=true, schedTimer=null, nextBar=0, nextTime=0;
+let bBus=null, melBus=null, convWet=null, dlyNode=null, dlyFb=null, dlyWet=null, lastFxMode=null;
 function mf(m){ return 440*Math.pow(2,(m-69)/12); }
-function fmNote(t, midi, dur, vol, modRatio, modIndex, type){
+const DOM = {5:1,6:1,13:1,14:1};   // dominant (D7) bars: inner voices forward x1.22
+const RES = {7:1,15:1};            // resolution (Gm after D7): inner voices back x0.85
+function phraseCurve(pos){ // across the 16-bar phrase: 0.82 -> 1.15 @72% -> 0.90
+  if(pos<0.72) return 0.82 + (1.15-0.82)*(pos/0.72);
+  return 1.15 + (0.90-1.15)*((pos-0.72)/0.28);
+}
+const MODE_FX = { // per-mode playback-side FX (template classes) + octave-shadow gain
+  title:{ revWet:0.34, dlyBeats:0.75, dlyFb:0.28, dlyWet:0.13, shadow:0.085 },
+  night:{ revWet:0.34, dlyBeats:0.75, dlyFb:0.28, dlyWet:0.13, shadow:0.085 },
+  chase:{ revWet:0.18, dlyBeats:0.75, dlyFb:0.25, dlyWet:0.10, shadow:0.085 },
+  rest:{ revWet:0.26, dlyBeats:1.0, dlyFb:0.22, dlyWet:0.09, shadow:0.05 }
+};
+function makeIR(sec){
+  const rate=AC.sampleRate, len=Math.floor(rate*sec);
+  const buf=AC.createBuffer(2,len,rate);
+  for(let c=0;c<2;c++){
+    const d=buf.getChannelData(c);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);
+  }
+  return buf;
+}
+function buildChain(){
+  // voices -> bBus(0.85) -> dry master + generated-impulse reverb;
+  // melody bus -> feedback delay -> bBus. SFX is not routed here.
+  bBus=AC.createGain(); bBus.gain.value=0.85;
+  bBus.connect(master);
+  const conv=AC.createConvolver(); conv.buffer=makeIR(2.4);
+  convWet=AC.createGain(); convWet.gain.value=MODE_FX.title.revWet;
+  bBus.connect(conv); conv.connect(convWet); convWet.connect(master);
+  melBus=AC.createGain(); melBus.connect(bBus);
+  dlyNode=AC.createDelay(2); dlyNode.delayTime.value=BEAT*MODE_FX.title.dlyBeats;
+  dlyFb=AC.createGain(); dlyFb.gain.value=MODE_FX.title.dlyFb;
+  dlyWet=AC.createGain(); dlyWet.gain.value=MODE_FX.title.dlyWet;
+  melBus.connect(dlyNode); dlyNode.connect(dlyFb); dlyFb.connect(dlyNode); dlyNode.connect(dlyWet); dlyWet.connect(bBus);
+  lastFxMode="title";
+}
+function applyFx(mode){
+  if(!bBus || mode===lastFxMode) return;
+  lastFxMode=mode;
+  const fx=MODE_FX[mode], beat=60/MODE_TEMPO[mode], t=AC.currentTime;
+  convWet.gain.setTargetAtTime(fx.revWet, t, 0.1);
+  dlyNode.delayTime.setTargetAtTime(beat*fx.dlyBeats, t, 0.1);
+  dlyFb.gain.setTargetAtTime(fx.dlyFb, t, 0.1);
+  dlyWet.gain.setTargetAtTime(fx.dlyWet, t, 0.1);
+}
+function fmNote(t, midi, dur, vol, modRatio, modIndex, type, dest, pizz){
   const car=AC.createOscillator(), mod=AC.createOscillator(), mg=AC.createGain(), g=AC.createGain();
   car.type=type||"sine"; car.frequency.value=mf(midi);
   mod.frequency.value=mf(midi)*modRatio;
   mg.gain.setValueAtTime(mf(midi)*modIndex, t);
   mg.gain.exponentialRampToValueAtTime(Math.max(1,mf(midi)*0.2), t+dur);
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t+0.03);
-  g.gain.exponentialRampToValueAtTime(vol*0.6, t+dur*0.7);
-  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
-  mod.connect(mg); mg.connect(car.frequency); car.connect(g); g.connect(master);
+  if(pizz){ // pizzicato: fast attack, short decay, no sustain plateau
+    g.gain.exponentialRampToValueAtTime(vol, t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  } else {
+    g.gain.exponentialRampToValueAtTime(vol, t+0.03);
+    g.gain.exponentialRampToValueAtTime(vol*0.6, t+dur*0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  }
+  mod.connect(mg); mg.connect(car.frequency); car.connect(g); g.connect(dest||master);
   mod.start(t); car.start(t); mod.stop(t+dur+0.05); car.stop(t+dur+0.05);
+}
+function voiceParams(kind){
+  switch(kind){
+    case "mel": return [3.0,0.9,"triangle"];
+    case "shadow8": return [3.0,0.7,"triangle"];
+    case "shadow3": return [3.0,0.7,"triangle"];
+    case "arp": return [2.0,0.8,"sine"];
+    case "pad": return [2.0,0.8,"sine"];
+    case "bass": return [1.0,0.6,"sine"];
+    case "bassP": return [1.0,0.9,"sine"];
+    case "runup": return [1.0,0.9,"sine"];
+  }
+  return [1.0,0.8,"sine"];
 }
 function playBar(idx, t){
   const mode = barMode, BEAT = 60/MODE_TEMPO[mode];
   const bar=BARS[idx], ch=bar.chord, barDur=BEAT*3;
-  // bass (beat 1)
-  fmNote(t, ch[0], mode==="title" ? barDur*0.9 : barDur*1.02, 0.20, 1.0, 0.6);   // in-game the bass holds through the bar
-  // pad harmony (root+third+fifth sustained, whole bar) - voices 2-3
-  fmNote(t, ch[1]+12, barDur, 0.045, 2.0, 0.8);
-  fmNote(t, ch[2]+12, barDur, 0.04, 2.0, 0.8);
-  // waltz rhythm stabs (beats 2 and 3): chord in thirds - voices 3-4
+  const dyn=phraseCurve(idx/16);
+  const tension = DOM[idx]?1.22 : (RES[idx]?0.85 : 1.0);
+  const fx=MODE_FX[mode];
+  const thin = idx<4 && (mode==="title"||mode==="night"); // intro contrast (title/night only)
+  const P=(tt,midi,dur,vol,kind)=>{
+    const [mr,mi,ty]=voiceParams(kind);
+    const dest=(kind==="mel"||kind==="shadow8")?melBus:bBus;
+    fmNote(tt, midi, dur, vol, mr, mi, ty, dest, kind==="bassP"||kind==="runup");
+  };
+  const pizzDur=Math.min(BEAT*0.79, 0.34); // pizzicato cap 0.34s (template)
   if(mode==="rest"){
-    fmNote(t, ch[3], barDur, 0.035, 2.0, 0.6);           // rest: the stabs become a soft held chord
-  } else for(const off of [1,2]){
-    fmNote(t+off*BEAT, ch[2], BEAT*0.5, 0.07, 2.0, 1.2);
-    fmNote(t+off*BEAT, ch[3], BEAT*0.5, 0.06, 2.0, 1.2);
-    if(mode==="chase") fmNote(t+off*BEAT, ch[0]+12, BEAT*0.4, 0.10, 1.0, 1.4);   // chase: driving bass on 2 and 3
+    // calm class: sustained pads kept (pad shape), soft held bass, gentle shadows
+    P(t, ch[0], barDur*0.9, 0.14*dyn, "bass");
+    P(t, ch[1]+12, barDur, 0.045*dyn*tension, "pad");
+    P(t, ch[2]+12, barDur, 0.04*dyn*tension, "pad");
+    P(t, ch[3], barDur, 0.035*dyn, "pad");
+  } else {
+    // bass: pizzicato pulses; run-up into the phrase peaks (bars 8/16)
+    P(t, ch[0], pizzDur, 0.22*dyn, "bassP");
+    if(idx===7||idx===15){
+      P(t+BEAT, ch[0]+7, pizzDur, 0.12*dyn, "bassP");
+      [62,64,65].forEach((m,i)=>P(t+BEAT*(1.5+i*0.5), m-12, Math.min(BEAT*0.4,0.34), 0.12*dyn, "runup"));
+    } else {
+      P(t+BEAT, ch[0]+7, pizzDur, 0.12*dyn, "bassP");
+      P(t+BEAT*2, ch[0]+7, pizzDur, 0.12*dyn, "bassP");
+      if(idx>=12) P(t+BEAT*2.5, ch[0], Math.min(BEAT*0.4,0.34), 0.09*dyn, "bassP");
+    }
+    if(mode==="chase") for(const off of [1,2]) P(t+off*BEAT, ch[0]+12, BEAT*0.4, 0.10*dyn, "bassP"); // chase keeps its driving root stabs
+    // inner voices: 8th-note arpeggio over a sustained third (thin intro: pads only)
+    if(thin){
+      P(t, ch[1]+12, barDur, 0.045*dyn, "pad");
+      P(t, ch[2]+12, barDur, 0.04*dyn, "pad");
+    } else {
+      const pat=[0,2,1,2,0,2]; // root, fifth, third, fifth... in 8ths
+      for(let i=0;i<6;i++) P(t+i*BEAT*0.5, ch[1+pat[i]]+12, BEAT*0.45, 0.05*dyn*tension, "arp");
+      P(t, ch[2]+12, barDur, 0.03*dyn*tension, "pad");
+    }
   }
-  // melody (with a third below as harmony shadow on long notes) - voices 1(+2)
+  // melody + octave shadow + third shadow on every note
   let ct=t;
   for(const [midi, beats] of bar.mel){
     const d=beats*BEAT;
-    fmNote(ct, midi, d*0.95, 0.16, 3.0, 0.9, "triangle");
-    if(beats>=2 || mode!=="title") fmNote(ct, midi+(bar.sh||-3), d*0.95, 0.06, 3.0, 0.7, "triangle"); // harmony a third below the melody (every note in-game)
+    P(ct, midi, d*0.95, 0.16*dyn, "mel");
+    if(!thin) P(ct, midi+12, d*0.95, fx.shadow*dyn, "shadow8");
+    P(ct, midi+(bar.sh||-3), d*0.95, 0.06*dyn, "shadow3");
     ct+=d;
   }
 }
@@ -210,6 +308,7 @@ function scheduler(){
   if(!AC) return;
   while(nextTime < AC.currentTime + 0.35){
     if(nextBar===0 || bgmMode==="chase" || barMode==="chase") barMode = bgmMode;   // switch at bar lines (phrase start, or into/out of a chase)
+    applyFx(barMode);
     playBar(nextBar, Math.max(nextTime, AC.currentTime+0.02));
     nextTime += 60/MODE_TEMPO[barMode]*3;
     nextBar = (nextBar+1) % BARS.length;
@@ -232,6 +331,7 @@ function unlockAudio(){
     AC = new Ctx();
     master = AC.createGain(); master.gain.value = bgmOn ? 0.9 : 0.0;
     master.connect(AC.destination);
+    buildChain();
     nextBar=0; nextTime=AC.currentTime+0.06;
     schedTimer=setInterval(scheduler, 110);
     scheduler();
