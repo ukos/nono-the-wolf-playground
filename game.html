@@ -121,7 +121,7 @@
       <button class="startbtn" id="startBtn">はじめる</button>
       <button class="contbtn" id="contBtn" disabled>つづける</button>
       <p class="hint">最初のタップで音楽が流れます。<br>もう一度「はじめる」を押すと始まります。<br>BGM：サン＝サーンス「死の舞踏」</p>
-      <div class="ver2">v0.6.4</div>
+      <div class="ver2">v0.6.5</div>
     </div>
   </div>
   <div id="game">
@@ -181,11 +181,11 @@ function phraseCurve(pos){ // across the 16-bar phrase: 0.82 -> 1.15 @72% -> 0.9
   if(pos<0.72) return 0.82 + (1.15-0.82)*(pos/0.72);
   return 1.15 + (0.90-1.15)*((pos-0.72)/0.28);
 }
-const MODE_FX = { // per-mode playback-side FX (template classes) + octave-shadow gain
-  title:{ revWet:0.34, dlyBeats:0.75, dlyFb:0.28, dlyWet:0.13, shadow:0.085 },
-  night:{ revWet:0.34, dlyBeats:0.75, dlyFb:0.28, dlyWet:0.13, shadow:0.085 },
-  chase:{ revWet:0.18, dlyBeats:0.75, dlyFb:0.25, dlyWet:0.10, shadow:0.085 },
-  rest:{ revWet:0.26, dlyBeats:1.0, dlyFb:0.22, dlyWet:0.09, shadow:0.05 }
+const MODE_FX = { // per-mode playback-side FX (template classes) + octave-shadow gain; ir = impulse seconds, bus = BGM bus gain
+  title:{ ir:2.4, bus:0.85, revWet:0.34, dlyBeats:0.75, dlyFb:0.28, dlyWet:0.13, shadow:0.085 },
+  night:{ ir:2.4, bus:0.85, revWet:0.34, dlyBeats:0.75, dlyFb:0.28, dlyWet:0.13, shadow:0.085 },
+  chase:{ ir:1.6, bus:0.78, revWet:0.18, dlyBeats:0.75, dlyFb:0.25, dlyWet:0.10, shadow:0.085 },
+  rest:{ ir:2.4, bus:0.88, revWet:0.26, dlyBeats:1.0, dlyFb:0.22, dlyWet:0.09, shadow:0.05 }
 };
 function makeIR(sec){
   const rate=AC.sampleRate, len=Math.floor(rate*sec);
@@ -201,9 +201,12 @@ function buildChain(){
   // melody bus -> feedback delay -> bBus. SFX is not routed here.
   bBus=AC.createGain(); bBus.gain.value=0.85;
   bBus.connect(master);
-  const conv=AC.createConvolver(); conv.buffer=makeIR(2.4);
-  convWet=AC.createGain(); convWet.gain.value=MODE_FX.title.revWet;
-  bBus.connect(conv); conv.connect(convWet); convWet.connect(master);
+  convWet={};                                   // one convolver per impulse length, crossfaded by wet gain
+  for(const len of [2.4,1.6]){
+    const conv=AC.createConvolver(); conv.buffer=makeIR(len);
+    const wet=convWet[len]=AC.createGain(); wet.gain.value = len===MODE_FX.title.ir ? MODE_FX.title.revWet : 0;
+    bBus.connect(conv); conv.connect(wet); wet.connect(master);
+  }
   melBus=AC.createGain(); melBus.connect(bBus);
   dlyNode=AC.createDelay(2); dlyNode.delayTime.value=BEAT*MODE_FX.title.dlyBeats;
   dlyFb=AC.createGain(); dlyFb.gain.value=MODE_FX.title.dlyFb;
@@ -215,7 +218,8 @@ function applyFx(mode){
   if(!bBus || mode===lastFxMode) return;
   lastFxMode=mode;
   const fx=MODE_FX[mode], beat=60/MODE_TEMPO[mode], t=AC.currentTime;
-  convWet.gain.setTargetAtTime(fx.revWet, t, 0.1);
+  for(const len in convWet) convWet[len].gain.setTargetAtTime(Number(len)===fx.ir ? fx.revWet : 0, t, 0.1);
+  bBus.gain.setTargetAtTime(fx.bus, t, 0.1);
   dlyNode.delayTime.setTargetAtTime(beat*fx.dlyBeats, t, 0.1);
   dlyFb.gain.setTargetAtTime(fx.dlyFb, t, 0.1);
   dlyWet.gain.setTargetAtTime(fx.dlyWet, t, 0.1);
@@ -270,6 +274,7 @@ function playBar(idx, t){
     P(t, ch[1]+12, barDur, 0.045*dyn*tension, "pad");
     P(t, ch[2]+12, barDur, 0.04*dyn*tension, "pad");
     P(t, ch[3], barDur, 0.035*dyn, "pad");
+    if(idx%2===1) P(t+2*BEAT, ch[0]+7, pizzDur, 0.06*dyn, "bassP");
   } else {
     // bass: pizzicato pulses; run-up into the phrase peaks (bars 8/16)
     P(t, ch[0], pizzDur, 0.22*dyn, "bassP");
@@ -289,6 +294,7 @@ function playBar(idx, t){
     } else {
       const pat=[0,2,1,2,0,2]; // root, fifth, third, fifth... in 8ths
       for(let i=0;i<6;i++) P(t+i*BEAT*0.5, ch[1+pat[i]]+12, BEAT*0.45, 0.05*dyn*tension, "arp");
+      P(t, ch[1]+12, barDur, 0.025*dyn*tension, "pad");     // held third under the arpeggio: never fewer than 3 voices
       P(t, ch[2]+12, barDur, 0.03*dyn*tension, "pad");
     }
   }
@@ -658,7 +664,7 @@ const FEAR_CHASE = 22, FEAR_SUS = 6, FEAR_DECAY = 10;
 const RUMOR_W = 10, RUMOR_X = 30, RUMOR_MORPH = 20, RUMOR_HARM = 25, RUMOR_HOWL = 3, RUMOR_EXPOSED_H = 5;
 const SMELL_R = 72, HOWL_CD = 10, SCENT_T = 6;
 const SAVE_KEY = "the-wolf-save";               // JSON carries its own format version "v"
-const VERSION = "v0.6.4";
+const VERSION = "v0.6.5";
 
 const ENEMY_T = {
   villager:{ spd:38, chase:92,  range:90,  h:26, w:10, eye:22, see:true },
